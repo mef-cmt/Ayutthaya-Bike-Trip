@@ -1,0 +1,9 @@
+{
+  "appId": "hr.ayutthaya.vodic",
+  "appName": "Ayutthaya Vodič",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

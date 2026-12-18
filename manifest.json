@@ -1,0 +1,86 @@
+{
+  "id": "./index.html",
+  "name": "Ayutthaya 19.12. – Biciklistički Vodič",
+  "short_name": "Ayutthaya",
+  "description": "Offline biciklistički i veganski vodič po povijesnom otoku Ayutthaya (Opcija A + opcionalne gastro-točke, 3 pod-taba, audio-vodič, živi GPS i tajlandske audio-kartice).",
+  "lang": "hr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#F8EED3",
+  "theme_color": "#8A2E1B",
+  "categories": [
+    "travel",
+    "navigation",
+    "food",
+    "lifestyle"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Karta rute & GPS",
+      "short_name": "Mapa",
+      "description": "Otvori kartu Opcije A, živi GPS i Offline SVG",
+      "url": "./index.html?tab=map",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Točke & Filtri",
+      "short_name": "Točke",
+      "description": "Sve glavne i opcionalne točke s audio-vodičem",
+      "url": "./index.html?tab=stops",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Vegan & Tajlandski izgovor",
+      "short_name": "Vegan",
+      "description": "Gin Jay kartice s glasovnim izgovorom i kalkulator",
+      "url": "./index.html?tab=vegan",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

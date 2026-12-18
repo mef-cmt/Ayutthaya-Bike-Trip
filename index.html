@@ -1,0 +1,2653 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#8A2E1B">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Ayutthaya 19.12. – Biciklistički Vodič (v2)</title>
+
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+    <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            terracotta: '#8A2E1B',
+                            terracottaDark: '#692011',
+                            creamBg: '#F8EED3',
+                            creamCard: '#FFF7D6',
+                            creamDeep: '#EFE0B9',
+                            creamBorder: '#D8C08E',
+                            sage: '#1B6347',
+                            sageDark: '#124632',
+                            sageSoft: '#D7EFE3',
+                            gold: '#B8801D',
+                            goldSoft: '#FCECC2',
+                            charcoal: '#1C130D',
+                            inkMuted: '#4E3929'
+                        },
+                        fontFamily: {
+                            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <!-- Leaflet CSS & JS (NO API KEY) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-outer: #1A130F;
+            --bg-viewport: #F8EED3;
+            --bg-card: #FFF7D6;
+            --bg-card-deep: #EFE0B9;
+            --border-card: #D8C08E;
+            --ink-main: #1C130D;
+            --ink-muted: #4E3929;
+            --terracotta: #8A2E1B;
+            --terracotta-dark: #692011;
+            --sage: #1B6347;
+            --sage-soft: #D7EFE3;
+            --gold: #B8801D;
+            --gold-soft: #FCECC2;
+        }
+
+        /* Režim visokog kontrasta za jako podnevno sunce */
+        body.sunlight-mode {
+            --bg-viewport: #F3E3B5;
+            --bg-card: #FFF3BF;
+            --bg-card-deep: #E7D299;
+            --border-card: #8A2E1B;
+            --ink-main: #0F0905;
+            --ink-muted: #26180E;
+        }
+        body.sunlight-mode .cream-surface {
+            border-width: 1.5px !important;
+            border-color: #8A2E1B !important;
+        }
+        body.sunlight-mode p,
+        body.sunlight-mode li {
+            font-weight: 500;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-outer);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            color: var(--ink-main);
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* Rezervne klase za potpunu offline otpornost čak i bez Tailwind CDN-a */
+        .hidden { display: none !important; }
+        .cream-surface {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-card);
+            color: var(--ink-main);
+        }
+        .cream-deep-surface {
+            background-color: var(--bg-card-deep);
+            border: 1px solid var(--border-card);
+        }
+        .text-ink-muted { color: var(--ink-muted); }
+
+        /* App Shell s Safe-Area podrškom za Android APK */
+        #app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: var(--bg-viewport);
+            position: relative;
+            box-shadow: 0 0 42px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+        }
+
+        #app-header {
+            padding-top: env(safe-area-inset-top, 0px);
+            min-height: calc(3.6rem + env(safe-area-inset-top, 0px));
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-card);
+        }
+
+        #bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            min-height: calc(4.1rem + env(safe-area-inset-bottom, 0px));
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-card);
+        }
+
+        #app-viewport {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            position: relative;
+            background-color: var(--bg-viewport);
+        }
+
+        #app-viewport::-webkit-scrollbar { display: none; }
+
+        .app-screen {
+            display: none;
+            animation: screenFadeIn 0.2s ease-out;
+        }
+        .app-screen.active {
+            display: block;
+        }
+        .app-screen.active-flex {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        @keyframes screenFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Karta (Leaflet + Offline SVG) */
+        #map-wrapper {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            min-height: 260px;
+            background-color: #E7D9B4;
+        }
+        #map, #offline-svg-wrap {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        #map { z-index: 1; }
+        #offline-svg-wrap {
+            z-index: 2;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            background-color: #E6D8B5;
+        }
+
+        .route-pin-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            font-weight: 800;
+            color: #FFFFFF;
+            border: 2.5px solid #FFF7D6;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            transition: transform 0.15s ease;
+            cursor: pointer;
+        }
+        .route-pin-badge.optional-pin {
+            background-color: #1B6347 !important;
+            border-style: dashed;
+            border-width: 2px;
+        }
+        .route-pin-badge.visited {
+            background-color: #124632 !important;
+            border-style: solid;
+            box-shadow: 0 0 0 2px #D7EFE3, 0 3px 10px rgba(0,0,0,0.4);
+        }
+        .route-pin-badge:active {
+            transform: scale(1.18);
+        }
+
+        /* Pulsirajuća živa GPS točka korisnika */
+        .gps-user-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #2563EB;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28);
+            animation: gpsPulse 1.8s infinite;
+        }
+        @keyframes gpsPulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+            70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+
+        .svg-pin-group { cursor: pointer; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.93); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop { animation: modalPop 0.18s ease-out; }
+
+        /* Isticanje kartice restorana pri skoku s karte */
+        @keyframes highlightCardPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(27, 99, 71, 0); }
+            35% { box-shadow: 0 0 0 4px rgba(27, 99, 71, 0.45); }
+        }
+        .spot-highlight-ring {
+            animation: highlightCardPulse 1.8s ease-in-out 2;
+            border-color: #1B6347 !important;
+            border-width: 2px !important;
+        }
+
+        /* Audio val animacija */
+        @keyframes audioWave {
+            0%, 100% { transform: scaleY(0.4); }
+            50% { transform: scaleY(1); }
+        }
+        .audio-bar {
+            display: inline-block;
+            width: 3px;
+            height: 12px;
+            background-color: currentColor;
+            margin: 0 1px;
+            border-radius: 2px;
+            animation: audioWave 0.8s ease-in-out infinite;
+        }
+        .audio-bar:nth-child(2) { animation-delay: 0.15s; }
+        .audio-bar:nth-child(3) { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+
+    <!-- ===================================================== -->
+    <!-- FIKSNO GORNJE ZAGLAVLJE S KONTROLAMA ZA SUNCE I STATUS -->
+    <!-- ===================================================== -->
+    <header id="app-header" class="shrink-0 px-3 flex items-center justify-between z-30">
+        <div class="flex items-center space-x-2.5 min-w-0 py-1.5">
+            <button type="button" id="header-back-btn" onclick="goBack()" class="hidden w-9 h-9 rounded-full cream-deep-surface text-terracotta flex items-center justify-center active:scale-95 transition shrink-0" aria-label="Natrag">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div id="header-logo" class="w-8 h-8 rounded-xl bg-terracotta text-creamCard flex items-center justify-center shrink-0 shadow-sm">
+                <i class="fa-solid fa-bicycle text-sm"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center space-x-1.5">
+                    <h1 id="header-title" class="font-serif text-xl font-bold text-terracotta leading-none truncate">Ayutthaya 19.12.</h1>
+                    <span id="offline-pill" class="hidden px-1.5 py-0.5 rounded bg-amber-800 text-creamCard text-[9px] font-extrabold uppercase tracking-wider shrink-0">Offline</span>
+                </div>
+                <span id="header-subtitle" class="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block leading-tight truncate">Subota • Opcija A + Gastro</span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 shrink-0">
+            <!-- Prekidač za jaki kontrast na suncu -->
+            <button type="button" id="btn-sunlight" onclick="toggleSunlightMode()" class="w-8 h-8 rounded-full cream-deep-surface text-charcoal flex items-center justify-center text-xs active:scale-95 transition" title="Visoki kontrast za podnevno sunce" aria-label="Visoki kontrast za sunce">
+                <i class="fa-solid fa-sun"></i>
+            </button>
+            <!-- Napredak glavne rute -->
+            <button type="button" onclick="switchTab('stops')" class="flex items-center space-x-1 bg-sageSoft text-sage px-2.5 py-1.5 rounded-full text-xs font-extrabold border border-sage/30 shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-circle-check text-[11px]"></i>
+                <span id="header-progress-pct">0%</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================== -->
+    <!-- GLAVNI SKROLAJUĆI PRIKAZ (Samo aktivni zaslon)        -->
+    <!-- ===================================================== -->
+    <main id="app-viewport">
+
+        <!-- ------------------------------------------------- -->
+        <!-- ZASLON 1: UVOD (Home / Terenska priprema)         -->
+        <!-- ------------------------------------------------- -->
+        <section id="screen-home" class="app-screen active p-4 pb-6 space-y-4">
+            <!-- Hero Kartica -->
+            <div class="bg-gradient-to-br from-terracottaDark via-terracotta to-amber-900 text-creamCard rounded-3xl p-5 shadow-lg relative overflow-hidden">
+                <svg class="absolute -right-4 -bottom-4 h-44 w-44 text-white/10 pointer-events-none" viewBox="0 0 200 200" fill="currentColor">
+                    <path d="M100 10 L115 50 L130 55 L120 90 L145 100 L135 140 L160 155 L160 190 L40 190 L40 155 L65 140 L55 100 L80 90 L70 55 L85 50 Z"/>
+                </svg>
+                <div class="relative z-10">
+                    <span class="inline-flex items-center bg-black/30 px-2.5 py-1 rounded-full text-[11px] font-bold text-amber-200 border border-amber-300/30 mb-3">
+                        <i class="fa-regular fa-calendar mr-1.5"></i>Subota, 19. prosinca • Optimizirani krug (Opcija A)
+                    </span>
+                    <h2 class="font-serif text-3xl font-bold text-creamCard leading-tight mb-2">
+                        Ayutthaya na dva kotača
+                    </h2>
+                    <p class="text-xs leading-relaxed text-amber-50/95 mb-4">
+                        Stara prijestolnica Sijama (1350.–1767.) u logičnom krugu bez podnevnog vraćanja: jutarnji hramovi, izravan bijeg u klimatizirani muzej (5C), popodnevni zapad otoka, slatki Roti Sai Mai i zlatni sat uz Wat Phutthaisawan (7B) — uz opcionalne gastro-stanice u boji kadulje (5A i 5B).
+                    </p>
+                    <button type="button" onclick="openStopDetail('stop0', 'home')" class="w-full py-3 rounded-2xl bg-goldSoft text-charcoal font-extrabold text-sm shadow-md active:scale-[0.98] transition flex items-center justify-center space-x-2 border border-gold">
+                        <span>Kreni od prve točke (0. Ban Heng)</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Brza statistika -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="cream-surface rounded-2xl p-3 shadow-sm text-center">
+                    <i class="fa-solid fa-route text-terracotta text-base mb-1"></i>
+                    <div class="text-sm font-extrabold text-charcoal">12,6 km</div>
+                    <div class="text-[10px] font-bold text-ink-muted">Glavni krug (Op. A)</div>
+                </div>
+                <div class="cream-surface rounded-2xl p-3 shadow-sm text-center">
+                    <i class="fa-solid fa-map-pin text-sage text-base mb-1"></i>
+                    <div class="text-sm font-extrabold text-charcoal">11 + 2</div>
+                    <div class="text-[10px] font-bold text-ink-muted">Glavne + 5A/5B</div>
+                </div>
+                <div class="cream-surface rounded-2xl p-3 shadow-sm text-center">
+                    <i class="fa-solid fa-ticket text-gold text-base mb-1"></i>
+                    <div class="text-sm font-extrabold text-charcoal">220 THB</div>
+                    <div class="text-[10px] font-bold text-ink-muted">Kombo (6 hramova)</div>
+                </div>
+            </div>
+
+            <!-- Napredak obilaska -->
+            <div class="cream-surface rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-charcoal flex items-center">
+                        <i class="fa-solid fa-flag-checkered text-sage mr-1.5"></i>Napredak glavne rute
+                    </span>
+                    <span id="home-progress-text" class="text-xs font-extrabold text-sage">0 / 11 posjećeno</span>
+                </div>
+                <div class="w-full h-3 cream-deep-surface rounded-full overflow-hidden">
+                    <div id="home-progress-bar" class="h-full bg-sage rounded-full transition-all duration-500" style="width: 0%;"></div>
+                </div>
+                <div id="home-optional-status" class="text-[11px] font-semibold text-ink-muted mt-1.5">
+                    Opcionalne gastro-točke (kadulja): 0 / 2 posjećeno
+                </div>
+            </div>
+
+            <!-- Offline Spremnost & Preuzimanje Karte -->
+            <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-serif text-xl font-bold text-terracotta flex items-center">
+                        <i class="fa-solid fa-cloud-arrow-down text-sage mr-2 text-base"></i>Offline spremnost za teren
+                    </h3>
+                    <span id="offline-ready-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-goldSoft text-charcoal border border-gold/40">SVG + Tekst aktivni</span>
+                </div>
+                <p class="text-xs text-ink-muted leading-relaxed">
+                    Svi opisi, 3 pod-taba, audio-vodič i vektorska SVG karta rade bez interneta. Dok ste na Wi-Fi mreži, jednim dodirom spremite i <strong>svih 65 pločica ulične karte otoka (~1,8 MB)</strong> za potpuni offline prikaz ulica.
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-home-dl-esri" onclick="downloadIslandMapOffline('esri', this)" class="py-2.5 px-3 rounded-xl bg-terracotta text-creamCard font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Spremi Ulicu (EN)</span>
+                    </button>
+                    <button type="button" id="btn-home-dl-sat" onclick="downloadIslandMapOffline('sat', this)" class="py-2.5 px-3 rounded-xl cream-deep-surface text-charcoal font-bold text-xs active:scale-95 transition flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-satellite"></i>
+                        <span>Spremi Satelit</span>
+                    </button>
+                </div>
+                <div id="dl-progress-wrap" class="hidden pt-1">
+                    <div class="w-full h-2 cream-deep-surface rounded-full overflow-hidden">
+                        <div id="dl-progress-bar" class="h-full bg-terracotta transition-all duration-200" style="width: 0%;"></div>
+                    </div>
+                    <div id="dl-progress-label" class="text-[10px] font-bold text-terracotta mt-1">Priprema preuzimanja...</div>
+                </div>
+            </div>
+
+            <!-- Ritam dana (Opcija A + Opcionalne 5A/5B + 7B) -->
+            <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-3">
+                <h3 class="font-serif text-xl font-bold text-terracotta">Ritam dana (Opcija A)</h3>
+                <div class="space-y-2.5 text-xs">
+                    <div class="flex items-start space-x-3">
+                        <span class="px-2 py-0.5 rounded-lg bg-goldSoft text-charcoal border border-gold/40 font-extrabold shrink-0">08:30</span>
+                        <p class="text-ink-muted"><strong class="text-charcoal">Jutarnji krug (0–4B):</strong> Ban Heng, Ratchaburana (kripta), Mahathat (Buda u korijenju), Phra Ram, Phra Si Sanphet i brončani Buda (4B).</p>
+                    </div>
+                    <div class="flex items-start space-x-3">
+                        <span class="px-2 py-0.5 rounded-lg bg-sageSoft text-sage border border-sage/30 font-extrabold shrink-0">12:20</span>
+                        <p class="text-ink-muted"><strong class="text-charcoal">Klima bez vraćanja (5C + opc. 5A/5B):</strong> Izravno 2 min od 4B u klimatizirani muzej (5C) i obližnji <em>Organic Room</em>. Istočni <strong>5A (Earl Thai)</strong> i <strong>5B (Busaba)</strong> su opcionalne točke u boji kadulje (u podne ili na kraju kruga).</p>
+                    </div>
+                    <div class="flex items-start space-x-3">
+                        <span class="px-2 py-0.5 rounded-lg cream-deep-surface text-terracotta font-extrabold shrink-0">14:30</span>
+                        <p class="text-ink-muted"><strong class="text-charcoal">Zapad, desert i zlatni sat (6–7B):</strong> Ležeći Buda (6), tihi Wat Worachettharam (6B), Roti Sai Mai (7) i zlatni sat na obali nasuprot bijelog <em>Wat Phutthaisawana</em> (7B).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jutarnja kontrolna lista prije vožnje -->
+            <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2.5">
+                <h3 class="font-serif text-xl font-bold text-terracotta flex items-center">
+                    <i class="fa-solid fa-clipboard-check text-gold mr-2 text-base"></i>Jutarnji Bike &amp; Teren Check
+                </h3>
+                <div id="bike-checklist-container" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <!-- Brzi prečaci -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="switchTab('map')" class="p-3.5 rounded-2xl cream-deep-surface text-left active:scale-[0.98] transition">
+                    <i class="fa-solid fa-map-location-dot text-terracotta text-lg mb-1.5"></i>
+                    <div class="text-xs font-extrabold text-charcoal">Otvori kartu &amp; GPS</div>
+                    <div class="text-[10px] font-semibold text-ink-muted">Živa pozicija + Offline SVG</div>
+                </button>
+                <button type="button" onclick="switchTab('vegan')" class="p-3.5 rounded-2xl bg-sageSoft border border-sage/30 text-left active:scale-[0.98] transition">
+                    <i class="fa-solid fa-leaf text-sage text-lg mb-1.5"></i>
+                    <div class="text-xs font-extrabold text-charcoal">Vegan &amp; Audio fraze</div>
+                    <div class="text-[10px] font-semibold text-sageDark">6 mjesta + izgovor na TH</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ------------------------------------------------- -->
+        <!-- ZASLON 2: MAPA (Leaflet + Offline SVG + Živi GPS) -->
+        <!-- ------------------------------------------------- -->
+        <section id="screen-map" class="app-screen">
+            <!-- Alatna traka karte -->
+            <div class="shrink-0 cream-surface border-b px-2.5 py-2 flex items-center justify-between gap-1.5 z-20">
+                <div class="inline-flex cream-deep-surface p-1 rounded-xl gap-0.5 overflow-x-auto no-scrollbar">
+                    <button type="button" id="btn-mode-esri" onclick="event.preventDefault(); setMapMode('esri');" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-terracotta text-creamCard whitespace-nowrap transition">
+                        Ulica (EN)
+                    </button>
+                    <button type="button" id="btn-mode-sat" onclick="event.preventDefault(); setMapMode('sat');" class="px-2 py-1 rounded-lg text-[11px] font-bold text-charcoal whitespace-nowrap transition">
+                        Satelit
+                    </button>
+                    <button type="button" id="btn-mode-osm" onclick="event.preventDefault(); setMapMode('osm');" class="px-2 py-1 rounded-lg text-[11px] font-bold text-charcoal whitespace-nowrap transition">
+                        OSM
+                    </button>
+                    <button type="button" id="btn-mode-svg" onclick="event.preventDefault(); setMapMode('svg');" class="px-2 py-1 rounded-lg text-[11px] font-bold text-charcoal whitespace-nowrap transition">
+                        Offline SVG
+                    </button>
+                </div>
+
+                <div class="flex items-center space-x-1 shrink-0">
+                    <!-- Živi GPS prekidač -->
+                    <button type="button" id="btn-toggle-gps" onclick="event.preventDefault(); toggleLiveGps();" class="w-8 h-8 rounded-lg cream-deep-surface text-charcoal flex items-center justify-center text-xs transition" title="Uključi/isključi moju GPS lokaciju">
+                        <i class="fa-solid fa-location-crosshairs"></i>
+                    </button>
+                    <!-- Preuzmi offline pločice trenutnog sloja -->
+                    <button type="button" id="btn-map-dl" onclick="event.preventDefault(); downloadCurrentMapLayer();" class="w-8 h-8 rounded-lg cream-deep-surface text-terracotta flex items-center justify-center text-xs transition" title="Spremi uličnu kartu otoka za offline">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                    </button>
+                    <!-- Veganski pinovi -->
+                    <button type="button" id="btn-toggle-vegan" onclick="event.preventDefault(); toggleVeganPins();" class="w-8 h-8 rounded-lg bg-sageSoft text-sage border border-sage/40 flex items-center justify-center text-xs transition" title="Prikaži/sakrij ostale veganske restorane">
+                        <i class="fa-solid fa-leaf"></i>
+                    </button>
+                    <!-- Centriraj rutu -->
+                    <button type="button" onclick="event.preventDefault(); resetCurrentMapView();" class="w-8 h-8 rounded-lg cream-deep-surface text-charcoal flex items-center justify-center text-xs transition" title="Centriraj cijeli otok">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- GPS Kompas & Statusna traka (prikazuje se kad je GPS aktivan ili traje preuzimanje) -->
+            <div id="map-telemetry-bar" class="hidden shrink-0 bg-goldSoft border-b border-gold/40 px-3 py-1.5 text-[11px] font-bold text-charcoal flex items-center justify-between z-20">
+                <span id="gps-status-text" class="truncate"><i class="fa-solid fa-satellite-dish text-terracotta mr-1"></i>Tražim GPS satelite...</span>
+                <button type="button" onclick="centerOnUserGps()" class="text-terracotta underline ml-2 shrink-0">Centriraj mene</button>
+            </div>
+
+            <!-- Spremnik karte -->
+            <div id="map-wrapper">
+                <div id="map"></div>
+
+                <!-- Ugrađena 100% Offline Vektorska SVG Karta (s centriranim zumom i pinch-to-zoom podrškom) -->
+                <div id="offline-svg-wrap" class="hidden">
+                    <div class="absolute top-3 right-3 z-20 flex flex-col space-y-1.5">
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); zoomSvgMap(1.28);" class="w-9 h-9 rounded-xl cream-surface text-charcoal font-extrabold shadow flex items-center justify-center">+</button>
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); zoomSvgMap(0.78);" class="w-9 h-9 rounded-xl cream-surface text-charcoal font-extrabold shadow flex items-center justify-center">−</button>
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); resetSvgZoom();" class="w-9 h-9 rounded-xl cream-surface text-terracotta text-xs font-extrabold shadow flex items-center justify-center" title="Resetiraj prikaz"><i class="fa-solid fa-compress"></i></button>
+                    </div>
+                    <div class="absolute top-3 left-3 z-20 cream-surface px-2.5 py-1 rounded-lg text-[10px] font-extrabold text-charcoal shadow-sm pointer-events-none">
+                        <i class="fa-solid fa-compass text-terracotta mr-1"></i>Offline SVG • Prstima pomiči i zumiraj
+                    </div>
+                    <!-- Legenda boja na SVG karti -->
+                    <div class="absolute bottom-2.5 left-2.5 z-20 cream-surface px-2.5 py-1 rounded-lg text-[9px] font-bold text-charcoal shadow-sm pointer-events-none flex items-center space-x-2.5">
+                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-terracotta inline-block mr-1"></span>Glavna (Op. A)</span>
+                        <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-sage inline-block mr-1"></span>Opc. 5A/5B</span>
+                    </div>
+
+                    <svg id="ayutthaya-vector-svg" viewBox="0 0 1000 620" class="w-full h-full cursor-grab active:cursor-grabbing">
+                        <g id="svg-viewport-group">
+                            <rect x="-250" y="-250" width="1500" height="1120" fill="#E6D8B5"/>
+                            <!-- Rijeke oko otoka Ayutthaya -->
+                            <path d="M 80,-50 C 90,150 75,380 120,480 C 170,560 450,575 760,545 C 880,530 915,430 910,260 C 905,110 850,55 680,50 C 450,45 220,55 80,65" fill="none" stroke="#78C6F0" stroke-width="46" stroke-linejoin="round"/>
+                            <!-- Otok -->
+                            <path d="M 105,85 C 240,75 450,68 675,72 C 830,76 882,125 886,260 C 890,415 858,508 750,522 C 455,550 185,535 140,462 C 102,375 112,175 105,85 Z" fill="#FFF7D6" stroke="#B8801D" stroke-width="3"/>
+                            <!-- Povijesni park i laguna -->
+                            <rect x="330" y="185" width="290" height="210" rx="45" fill="#D7EFE3" opacity="0.85"/>
+                            <ellipse cx="475" cy="305" rx="48" ry="26" fill="#A5DDF8" stroke="#0284C7" stroke-width="1.5"/>
+                            <text x="475" y="309" text-anchor="middle" font-size="9" fill="#075985" font-weight="700">Bueng Phra Ram</text>
+                            <!-- Wat Phutthaisawan na južnoj obali preko rijeke (nasuprot 7B) -->
+                            <polygon points="773,572 766,595 780,595" fill="#FFFFFF" stroke="#8A2E1B" stroke-width="1.5"/>
+                            <text x="773" y="608" text-anchor="middle" font-size="8.5" fill="#692011" font-weight="700">Wat Phutthaisawan</text>
+                            <!-- Glavne ceste -->
+                            <path d="M 130,105 C 255,95 450,88 665,92 C 810,96 860,140 864,260 C 868,400 838,488 738,502 C 455,528 205,514 162,446 C 126,365 135,185 130,105 Z" fill="none" stroke="#DFCCA2" stroke-width="5"/>
+                            <line x1="130" y1="265" x2="864" y2="265" stroke="#DFCCA2" stroke-width="4"/>
+                            <line x1="565" y1="90" x2="565" y2="515" stroke="#DFCCA2" stroke-width="4"/>
+                            <!-- Nazivi rijeka i ulica -->
+                            <text x="480" y="568" text-anchor="middle" font-size="11" fill="#0369A1" font-weight="800" letter-spacing="2">CHAO PHRAYA</text>
+                            <text x="938" y="290" text-anchor="middle" font-size="11" fill="#0369A1" font-weight="800" letter-spacing="2" transform="rotate(90 938,290)">PA SAK</text>
+                            <text x="480" y="42" text-anchor="middle" font-size="11" fill="#0369A1" font-weight="800" letter-spacing="2">LOPBURI</text>
+                            <text x="685" y="495" text-anchor="middle" font-size="10" fill="#6E563A" font-weight="700">U-Thong Road</text>
+                            <!-- Opcionalna spojnica za 5A i 5B (Kadulja) -->
+                            <polyline id="svg-optional-line" points="" fill="none" stroke="#1B6347" stroke-width="2.8" stroke-dasharray="4,6" stroke-linecap="round"/>
+                            <!-- Glavna kružna ruta Opcija A (Terakota) -->
+                            <polyline id="svg-route-line" points="" fill="none" stroke="#8A2E1B" stroke-width="4" stroke-dasharray="9,7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Sloj pinova -->
+                            <g id="svg-pins-layer"></g>
+                            <!-- Sloj žive GPS točke korisnika -->
+                            <g id="svg-gps-layer"></g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Donja ladica odabrane točke na karti -->
+            <div id="map-bottom-sheet" class="shrink-0 cream-surface border-t p-3.5 shadow-[0_-6px_20px_rgba(0,0,0,0.1)] z-20">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <div id="sheet-badge" class="w-10 h-10 rounded-2xl bg-terracotta text-creamCard font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">0</div>
+                        <div class="min-w-0">
+                            <span id="sheet-meta" class="text-[10px] font-extrabold uppercase tracking-wider text-gold block truncate">08:30 • Početna točka</span>
+                            <h4 id="sheet-title" class="text-sm font-extrabold text-charcoal truncate">Start: Ban Heng &amp; Najam bicikala</h4>
+                        </div>
+                    </div>
+                    <button type="button" id="sheet-action-btn" onclick="event.preventDefault(); event.stopPropagation(); handleSheetAction();" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-terracotta text-creamCard font-extrabold text-xs shadow-sm active:scale-95 transition">
+                        Otvori karticu →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ------------------------------------------------- -->
+        <!-- ZASLON 3: TOČKE (S filtrima i oznakama)           -->
+        <!-- ------------------------------------------------- -->
+        <section id="screen-stops" class="app-screen p-4 pb-6 space-y-3">
+            <div class="flex items-center justify-between px-0.5">
+                <h2 class="font-serif text-2xl font-bold text-terracotta">Točke rute</h2>
+                <span id="stops-counter-badge" class="text-xs font-extrabold text-sage bg-sageSoft border border-sage/30 px-2.5 py-1 rounded-full">0 / 11</span>
+            </div>
+
+            <!-- Traka s filtrima -->
+            <div id="stops-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+            <div id="stops-list-container" class="space-y-2.5"></div>
+
+            <!-- Poništavanje napretka -->
+            <div class="pt-3 text-center">
+                <button type="button" onclick="resetVisitedProgress()" class="text-[11px] font-bold text-ink-muted underline py-1 px-2">
+                    Poništi oznake posjećenosti za novu vožnju
+                </button>
+            </div>
+        </section>
+
+        <!-- ------------------------------------------------- -->
+        <!-- ZASLON 4: VEGAN, AUDIO FRAZE & KALKULATOR         -->
+        <!-- ------------------------------------------------- -->
+        <section id="screen-vegan" class="app-screen p-4 pb-6 space-y-5">
+            <!-- Zaglavlje -->
+            <div class="bg-sage text-creamCard rounded-3xl p-5 shadow-md">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-200">100% Plant-Based &amp; Terenska pomoć</span>
+                <h2 class="font-serif text-2xl font-bold mt-0.5 mb-1.5">Vegan, Audio Rječnik &amp; Budžet</h2>
+                <p class="text-xs text-emerald-50/95 leading-relaxed">
+                    Oznaka <strong>"Jay" (เจ)</strong> znači strogo veganski. Dodirnite bilo koju karticu ispod za prikaz preko cijelog zaslona i <strong>glasovni izgovor na tajlandskom</strong>!
+                </p>
+            </div>
+
+            <!-- Tajlandske kartice (Vegan + Bicikl/Teren) -->
+            <div>
+                <h3 class="font-serif text-xl font-bold text-terracotta mb-2.5 flex items-center">
+                    <i class="fa-solid fa-volume-high text-gold mr-2 text-base"></i>Tajlandske kartice s izgovorom
+                </h3>
+                <div id="thai-phrases-grid" class="grid grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Kalkulator ulaznica -->
+            <div class="cream-surface rounded-3xl p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-serif text-xl font-bold text-terracotta flex items-center">
+                        <i class="fa-solid fa-calculator text-gold mr-2 text-base"></i>Kalkulator ulaznica
+                    </h3>
+                    <div class="text-right">
+                        <div id="calc-total-thb" class="text-lg font-extrabold text-terracotta leading-none">440 THB</div>
+                        <div id="calc-total-eur" class="text-[10px] font-bold text-ink-muted">≈ 12,0 € (220 THB/os.)</div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-ink-muted">Usporedite <strong>Kombo kartu (220 THB za 6 hramova)</strong> s pojedinačnim kartama (50 THB svaka):</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-calc-combo" onclick="setCalcMode('combo')" class="p-2.5 rounded-xl border-2 border-terracotta bg-terracotta text-creamCard text-left transition">
+                        <div class="text-xs font-extrabold">Kombo (220 THB)</div>
+                        <div class="text-[10px] opacity-90">6 hramova • bez čekanja</div>
+                    </button>
+                    <button type="button" id="btn-calc-single" onclick="setCalcMode('single')" class="p-2.5 rounded-xl border-2 border-creamBorder cream-deep-surface text-charcoal text-left transition">
+                        <div class="text-xs font-extrabold">Pojedinačno (50 THB)</div>
+                        <div class="text-[10px] text-ink-muted">4 glavna = 200 THB</div>
+                    </button>
+                </div>
+                <div id="calc-temples-list" class="space-y-1.5 pt-1 text-xs"></div>
+                <div class="flex items-center justify-between pt-2 border-t border-creamBorder text-xs">
+                    <label class="flex items-center space-x-2 font-bold text-charcoal">
+                        <input type="checkbox" id="chk-museum" checked onchange="updateCalculator()" class="accent-terracotta w-4 h-4 rounded">
+                        <span>Muzej 5C (150 THB)</span>
+                    </label>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="changePeople(-1)" class="w-7 h-7 rounded-lg cream-deep-surface font-extrabold">−</button>
+                        <span id="calc-people" class="font-extrabold w-4 text-center">2</span>
+                        <button type="button" onclick="changePeople(1)" class="w-7 h-7 rounded-lg cream-deep-surface font-extrabold">+</button>
+                        <span class="text-[10px] font-bold text-ink-muted">os.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Veganska mjesta na otoku -->
+            <div>
+                <h3 class="font-serif text-xl font-bold text-terracotta mb-2.5 flex items-center">
+                    <i class="fa-solid fa-utensils text-sage mr-2 text-base"></i>Veganska mjesta na otoku
+                </h3>
+                <div id="vegan-spots-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Večera nakon bicikliranja -->
+            <div class="cream-deep-surface rounded-2xl p-4">
+                <h4 class="font-extrabold text-sm text-terracotta mb-1"><i class="fa-solid fa-moon text-gold mr-1.5"></i>Večera nakon povratka bicikala</h4>
+                <p class="text-xs text-charcoal leading-relaxed">
+                    Nakon zlatnog sata na vidikovcu <strong>7B (Wat Phutthaisawan)</strong> imate samo 4 minute vožnje uz U-Thong Road natrag do Ban Henga. Vratite bicikle prije mraka, osvježite se i prošetajte na <strong>Bang Lan Night Market</strong> (ili na večeru uz rijeku u <strong>Sala Ayutthaya</strong>, odnosno u obližnji <strong>5A Earl Thai</strong>).
+                </p>
+            </div>
+
+            <!-- Protokol za pse lutalice -->
+            <div class="cream-surface border-l-4 border-l-terracotta rounded-2xl p-4 shadow-sm">
+                <h4 class="font-extrabold text-sm text-terracotta mb-1.5 flex items-center">
+                    <i class="fa-solid fa-dog mr-2"></i>Sigurnost: Psi lutalice (Soi Dogs)
+                </h4>
+                <p class="text-xs text-charcoal leading-relaxed mb-2">
+                    Posebno u mirnijim ulicama oko <strong>6B (Wat Worachettharam)</strong>, ako pas krene lajati ili trčati za biciklom:
+                </p>
+                <div class="space-y-1.5 text-xs">
+                    <div class="bg-sageSoft p-2.5 rounded-xl border border-sage/40">
+                        <strong class="text-sageDark">✓ USPORITE, STANITE i siđite s bicikla.</strong> Postavite bicikl između sebe i psa i mirno hodajte — gotovo uvijek odmah odustanu.
+                    </div>
+                    <div class="bg-goldSoft p-2.5 rounded-xl border border-terracotta/40">
+                        <strong class="text-terracotta">✕ Nemojte naglo ubrzavati i bježati!</strong> Brzo okretanje pedala budi im instinkt lovca.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ------------------------------------------------- -->
+        <!-- ZASLON 5: ZASEBNA KARTICA TOČKE (3 Brza Pod-Taba) -->
+        <!-- ------------------------------------------------- -->
+        <section id="screen-detail" class="app-screen p-4 pb-6 space-y-3.5">
+            <div id="detail-content"></div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- FIKSNA DONJA NAVIGACIJA (4 Taba)                      -->
+    <!-- ===================================================== -->
+    <nav id="bottom-nav" class="shrink-0 flex items-center justify-around px-1 z-30 shadow-[0_-4px_15px_rgba(0,0,0,0.06)]">
+        <button type="button" onclick="switchTab('home')" id="nav-home" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 text-terracotta transition">
+            <i class="fa-solid fa-house text-lg mb-0.5"></i>
+            <span class="text-[10px] font-extrabold">Uvod</span>
+        </button>
+        <button type="button" onclick="switchTab('map')" id="nav-map" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 text-ink-muted transition">
+            <i class="fa-solid fa-map-location-dot text-lg mb-0.5"></i>
+            <span class="text-[10px] font-bold">Mapa</span>
+        </button>
+        <button type="button" onclick="switchTab('stops')" id="nav-stops" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 text-ink-muted transition">
+            <i class="fa-solid fa-list-ol text-lg mb-0.5"></i>
+            <span class="text-[10px] font-bold">Točke</span>
+        </button>
+        <button type="button" onclick="switchTab('vegan')" id="nav-vegan" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 text-ink-muted transition">
+            <i class="fa-solid fa-leaf text-lg mb-0.5"></i>
+            <span class="text-[10px] font-bold">Vegan &amp; Info</span>
+        </button>
+    </nav>
+
+    <!-- MODAL ZA TAJLANDSKE FRAZE S GLASOVNIM IZGOVOROM -->
+    <div id="phrase-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePhraseModal()">
+        <div class="cream-surface rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-gold animate-pop relative" onclick="event.stopPropagation()">
+            <button type="button" onclick="closePhraseModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full cream-deep-surface text-charcoal flex items-center justify-center" aria-label="Zatvori">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <span id="modal-tag" class="text-[10px] font-extrabold uppercase tracking-widest text-sage bg-sageSoft border border-sage/30 px-3 py-1 rounded-full">Pokažite osoblju</span>
+            <div id="modal-thai" class="text-5xl font-bold text-terracotta my-6 leading-snug">กินเจ</div>
+            <div id="modal-phonetic" class="text-2xl font-extrabold text-charcoal mb-2">"Gin Jay"</div>
+            <p id="modal-meaning" class="text-sm text-ink-muted leading-relaxed mb-5"></p>
+            <div class="grid grid-cols-1 gap-2">
+                <button type="button" onclick="speakCurrentThaiPhrase()" class="w-full py-3 rounded-2xl bg-sage text-creamCard font-extrabold text-sm shadow-md active:scale-95 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <span>Izgovori naglas (Tajlandski)</span>
+                </button>
+                <button type="button" onclick="closePhraseModal()" class="w-full py-2.5 rounded-2xl bg-terracotta text-creamCard font-bold text-xs shadow-sm">
+                    Zatvori karticu
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // =========================================================================
+    // 0. SIGURNA POHRANA (try/catch zaštita za APK WebView i privatni način)
+    // =========================================================================
+    function safeGetStorage(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw !== null ? JSON.parse(raw) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function safeSetStorage(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+            console.warn('Pohrana nije dostupna:', e);
+        }
+    }
+
+    // =========================================================================
+    // 1. KOMPLETNI PODACI SVIH 13 TOČAKA (11 glavnih po Opciji A + 2 opcionalne 5A/5B + 7B)
+    // =========================================================================
+    const stopsData = [
+        {
+            id: 'stop0',
+            badge: '0',
+            optional: false,
+            category: 'start',
+            ticketType: 'other',
+            title: 'Start: Ban Heng & Najam bicikala',
+            shortTitle: 'Start: Ban Heng',
+            time: '08:30',
+            distance: 'Početna i završna točka',
+            ticket: 'Najam bicikla ~50–80 THB',
+            hours: '07:30–18:30 (povrat prije mraka)',
+            duration: '15–20 min priprema',
+            bikePark: 'Preuzimanje bicikla u dvorištu',
+            dressCode: 'Lagana odjeća + marama u košarici',
+            facilities: 'WC, tuš po povratku, trgovina vodom',
+            coords: [14.3578, 100.5735],
+            svgOffset: [0, 0],
+            svgType: 'start',
+            summary: 'Vaš kružni obilazak počinje na istočnom dijelu kružne avenije U-Thong Road. Odavde krećete prema zapadu kroz hladnije jutarnje sate, a krug završavate duž južne obale rijeke bez ijednog nepotrebnog vraćanja.',
+            highlights: [
+                'Provjerite obje kočnice, visinu sjedala (koljeno blago savijeno u donjem položaju), zvonce i sajlu s lokotom.',
+                'Odaberite bicikl s prednjom košaricom — neprocjenjiva je za bocu vode, šešir i kasnije paketiće Roti Sai Mai-a.',
+                'Krenite lijevom stranom ceste i na raskrižjima pratite lokalne vozače bez naglih skretanja.'
+            ],
+            tip: 'Uzmite barem 1 litru vode po osobi odmah na startu; na otoku postoje klimatizirane 7-Eleven trgovine za brzu dopunu elektrolita.',
+            extendedHistory: 'Povijesni otok Ayutthaya nastao je nakon 1350. godine kada je kralj U-Thong (Ramathibodi I.) odabrao meandar rijeka Lopburi i Pa Sak te dao prokopati obrambeni kanal koji ih je spojio s moćnom rijekom Chao Phraya. Tako je stvoren riječni otok-tvrđava dug oko 4 kilometra. Do 17. stoljeća Ayutthaya je narasla na gotovo milijun stanovnika i postala jedno od najbogatijih trgovačkih čvorišta svijeta — europski poslanici uspoređivali su je s Venecijom Istoka, većom od tadašnjeg Londona i Pariza.',
+            architecture: 'Urbanizam otoka temelji se na mreži ortogonalnih kanala (khlongova) i ciglenih bedema. Kružna cesta U-Thong Road, na kojoj danas započinjete vožnju, prati točnu liniju nekadašnjih obrambenih gradskih zidina uz obalu rijeka.',
+            funFact: 'Strani trgovci (Portugalci, Nizozemci, Japanci, Perzijanci i Francuzi) smjeli su graditi svoje četvrti isključivo izvan riječnog otoka, dok je sam otok bio rezerviran za palače, više od 400 hramova i kraljevsku upravu.',
+            photoSpot: 'Fotografirajte bicikle s košaricama ispred drvenih kuća i jutarnjeg zelenila prije polaska kao uvodnu uspomenu na rutu.',
+            practicalInfo: 'Prije polaska u ovoj aplikaciji pritisnite "Spremi Ulicu (EN)" dok ste na Wi-Fi mreži u smještaju i uključite GPS točku ako želite pratiti napredak u metrima.',
+            warning: 'U Tajlandu se vozi LIJEVOM stranom ceste! Poseban oprez zadržite na kružnim tokovima oko središnjeg povijesnog parka.'
+        },
+        {
+            id: 'stop1',
+            badge: '1',
+            optional: false,
+            category: 'temple',
+            ticketType: 'combo',
+            title: 'Wat Ratchaburana',
+            shortTitle: 'Wat Ratchaburana',
+            time: '09:00',
+            distance: '5 min zapadno (1,1 km)',
+            ticket: '50 THB / Kombo (220 THB)',
+            hours: '08:00–18:00',
+            duration: '40–45 min',
+            bikePark: 'Stalak odmah uz ulaznu blagajnu',
+            dressCode: 'Pokrivena ramena i koljena',
+            facilities: 'Uređen WC lijevo od ulaza, hlad uz rub',
+            coords: [14.3580, 100.5671],
+            svgOffset: [-4, 0],
+            svgType: 'prang',
+            summary: 'Prva velika postaja donosi jedan od najbolje očuvanih kraljevskih tornjeva (prangova) u cijeloj Ayutthayi i jedinstvenu priliku da se strmim stepenicama spustite u autentičnu podzemnu kriptu s freskama iz 15. stoljeća.',
+            highlights: [
+                'Kupite ovdje Kombo ulaznicu (220 THB) koja vrijedi za sva 4 jutarnja hrama (+ još 2 na otoku).',
+                'Popnite se na središnji prang i spustite u podzemnu riznicu (kriptu) u samom srcu tornja.',
+                'Promotrite izuzetno očuvane štukature mitskih ptica Garuda i višeglavih zmija Naga na fasadi tornja.'
+            ],
+            tip: 'Ruksak okrenite na prsa dok silazite u kriptu i upalite bljeskalicu/svjetiljku na mobitelu za razgledavanje najstarijih sijamskih freski na zidovima.',
+            extendedHistory: 'Hram nosi dramatičnu kraljevsku priču: kada je kralj Intharacha preminuo 1424. godine, njegova dva starija sina — prinčevi Ai Phraya i Yi Phraya — krenuli su s vojskama prema prijestolnici i sukobili se u dvoboju na ratnim slonovima kod obližnjeg mosta Pa Than. Obojica su u dvoboju zadobila smrtonosne rane. Prijestolje je naslijedio treći, najmlađi brat Borommarachathirat II., koji je na mjestu kremacije svoje braće podigao Wat Ratchaburanu.',
+            architecture: 'Glavni toranj je klasični rano-ayutthayanski prang (oblik klipa kukuruza), preuzet iz kmerske arhitekture Angkora. Simbolizira svetu kozmičku planinu Meru, središte budističkog i hinduističkog svemira, okruženu četirima manjim vrhovima.',
+            funFact: 'Godine 1957. pljačkaši su provalili u zapečaćenu kriptu i ukrali dio zlata, no policija je većinu pronašla — više od 100 kg kraljevskog zlata iz ove kripte vidjet ćete uživo danas u podne u klimatiziranom muzeju (točka 5C)!',
+            photoSpot: 'Stanite na središnju os prolaza kroz ruševine prednje dvorane (wihana) tako da lukovi ciglenih zidova uokvire visoki središnji prang protiv jutarnjeg plavog neba.',
+            practicalInfo: 'Zaključajte bicikl na službenom stalku ispred blagajne. Jutarnji termin u 09:00 omogućuje silazak u kriptu bez čekanja u redu s autobusnim grupama.',
+            warning: 'Stepenice u kriptu su vrlo strme, uske i zagušljive u sredini dana — držite se rukohvata i pazite na niski kameni nadvoj.'
+        },
+        {
+            id: 'stop2',
+            badge: '2',
+            optional: false,
+            category: 'temple',
+            ticketType: 'combo',
+            title: 'Wat Mahathat',
+            shortTitle: 'Wat Mahathat',
+            time: '09:50',
+            distance: 'Preko puta ceste (150 m)',
+            ticket: '50 THB / Kombo (220 THB)',
+            hours: '08:00–18:00',
+            duration: '45–55 min',
+            bikePark: 'Veliki parking ispred glavnog ulaza',
+            dressCode: 'Strogi nadzor: ramena, koljena, čučanj uz Budu',
+            facilities: 'WC, kiosci s hladnom vodom i kokosom',
+            coords: [14.3567, 100.5679],
+            svgOffset: [0, 4],
+            svgType: 'bodhi',
+            summary: 'Duhovno srce starog Sijama i dom najslavnijeg prizora Ayutthaye — kamene glave Bude nježno obavijene korijenjem svetog drveta bodhi.',
+            highlights: [
+                'Glava Bude od pješčenjaka u korijenju drveta bodhi (odmah desno nakon ulaza u unutarnje dvorište).',
+                'Masivno postolje nekadašnjeg 50-metarskog središnjeg pranga u kojem su čuvane relikvije Bude.',
+                'Nizovi dostojanstvenih sjedećih kipova Bude i simetrična dvorišta malih zavjetnih stupa.'
+            ],
+            tip: 'Bicikl možete pregurati pješice preko pješačkog prijelaza od Wat Ratchaburane ili ga ostaviti na velikom parkingu Wat Mahathata u sjeni drveća.',
+            extendedHistory: 'Započet 1374. za kralja Borommarachathirata I. i dovršen pod kraljem Ramesuanom, Wat Mahathat ("Hram Velike Relikvije") bio je sjedište vrhovnog budističkog patrijarha (Sangharaje) i mjesto najvažnijih kraljevskih ceremonija. Prilikom pada Ayutthaye u travnju 1767. burmanska vojska spalila je kompleks i odrubila glave većini kipova u potrazi za skrivenim zlatom. Jedna odbačena kamena glava ostala je uz mlado stablo smokve (Ficus religiosa), čije ju je korijenje tijekom dva stoljeća podiglo i zaštitilo.',
+            architecture: 'Kompleks je građen kao stroga kozmička mandala: masivni središnji prang od laterita i opeke bio je okružen klaustrom (Phra Rabiang) ispunjenim stotinama pozlaćenih Budinih kipova.',
+            funFact: 'Središnji prang preživio je burmansko osvajanje, ali se sam urušio 1904. godine za vladavine kralja Chulalongkorna (Rame V.); prilikom kasnijih arheoloških iskapanja u njegovom temelju pronađena je relikvija u sedam slojeva škrinjica od zlata, srebra i kristala.',
+            photoSpot: 'Za fotografiju Budine glave u korijenju čučnite ili sjednite na pod malo ukoso s lijeve strane — jutarnje sunce oko 10:00 prodirući kroz krošnju mekano osvjetljava lice kipa.',
+            practicalInfo: 'U središnjem dijelu ruševina gotovo uopće nema hlada; ponesite bocu vode sa sobom u obilazak i šešir ili kapu.',
+            warning: 'Čuvar uz stablo bodhi zviždaljkom upozorava posjetitelje: prilikom fotografiranja vaša glava MORA biti niža od glave Bude u znak poštovanja.'
+        },
+        {
+            id: 'stop3',
+            badge: '3',
+            optional: false,
+            category: 'temple',
+            ticketType: 'combo',
+            title: 'Wat Phra Ram',
+            shortTitle: 'Wat Phra Ram',
+            time: '10:45',
+            distance: '5 min zapadno kroz park (900 m)',
+            ticket: '50 THB / Kombo (220 THB)',
+            hours: '08:00–18:00',
+            duration: '25–30 min',
+            bikePark: 'Hladovina stabala uz sjeverozapadni ulaz',
+            dressCode: 'Pokrivena ramena i koljena',
+            facilities: 'Klupe u dubokom hladu uz jezero',
+            coords: [14.3561, 100.5608],
+            svgOffset: [0, 0],
+            svgType: 'lake',
+            summary: 'Spokojan hram okružen lopočima i zelenim lagunama parka Bueng Phra Ram — savršen kontrast nakon živahnog Wat Mahathata i idealno mjesto za kratki predah u hladu.',
+            highlights: [
+                'Vitki kmerski prang koji se zrcali u vodi lagune s lopočima.',
+                'Izvrsno očuvane terase, ležeći lukovi i ostaci sedam dvorana za okupljanje (wihana).',
+                'Znatno manje posjetitelja — često ćete cijelo dvorište imati gotovo samo za sebe.'
+            ],
+            tip: 'Iskoristite drvene klupe u sjeni velikih stabala uz lagunu za petominutnu pauzu i hidrataciju prije središnje kraljevske kapele.',
+            extendedHistory: 'Hram je 1369. godine utemeljio kralj Ramesuan na točnom mjestu kremacije svoga oca, kralja U-Thonga — utemeljitelja Ayutthaye. Slijedeći drevni sijamski običaj pretvaranja kraljevskog kremacijskog polja u posvećeni hramski prostor, njegov je nasljednik podigao svetište koje je stoljećima gledalo na južno krilo Velike kraljevske palače.',
+            architecture: 'Laguna Bueng Phra Ram ispred hrama nije prirodno jezero: nastala je iskopavanjem ogromnih količina gline("borrow pits") kojom su graditelji nasipavali i izdizali tlo za obližnju Kraljevsku palaču i hramove iznad razine sezonskih poplava.',
+            funFact: 'Stari lokalni naziv za ove vodene bazene bio je "Nong Sano" (Močvara biljke sesbanije), po žutim jestivim cvjetovima koji i danas rastu uz vode Ayutthaye.',
+            photoSpot: 'Prije ili poslije samog ulaza prošetajte nekoliko koraka uz istočnu obalu lagune s drvenim mostićima — odraz tornja u mirnoj vodi s lopočima u prvom planu je spektakularan.',
+            practicalInfo: 'Vožnja od Wat Mahathata vodi ravnom, ugodnom cestom kroz zelenilo povijesnog parka s minimalnim prometom.',
+            warning: 'Kamene stube na povišenoj terasi pranga su nejednake visine; pripazite pri silasku.'
+        },
+        {
+            id: 'stop4',
+            badge: '4',
+            optional: false,
+            category: 'temple',
+            ticketType: 'combo',
+            title: 'Wat Phra Si Sanphet',
+            shortTitle: 'Wat Phra Si Sanphet',
+            time: '11:25',
+            distance: '2 min vožnje (400 m)',
+            ticket: '50 THB / Kombo (220 THB)',
+            hours: '08:00–18:30',
+            duration: '40–45 min',
+            bikePark: 'Zajednički parking između točaka 4 i 4B',
+            dressCode: 'Pokrivena ramena i koljena',
+            facilities: 'Veliki WC, suvenirnice i hladni napitci kod 4B',
+            coords: [14.3558, 100.5586],
+            svgOffset: [4, -4],
+            svgType: 'chedis',
+            summary: 'Najsvetiji i najveličanstveniji hram stare prijestolnice — nekadašnja kraljevska kapela unutar Velike palače s tri kultna zvonolika tornja koja su postala zaštitni znak Ayutthaye.',
+            highlights: [
+                'Tri monumentalna bijelo-siva zvonolika chedija poredana u savršenoj osi istok–zapad.',
+                'Prostrani temelji nekadašnje Kraljevske palače (Wang Luang) odmah sjeverno od hramskog zida.',
+                'Deseci manjih kraljevskih stupa s karakterističnim rebrastim vrhovima.'
+            ],
+            tip: 'Parkirajte bicikl jednom na stalku između Wat Phra Si Sanpheta (4) i susjednog bijelog wihana (4B) te obje lokacije obiđite pješice.',
+            extendedHistory: 'Godine 1448. kralj Borommatrailokanat preselio je kraljevske odaje sjevernije prema rijeci Lopburi, a dotadašnje dvorište palače posvetio je isključivo za kraljevsku kapelu u kojoj nisu živjeli redovnici — baš kao što je danas Hram Smaragdnog Bude (Wat Phra Kaew) u Bangkoku. Tri središnja chedija podignuta su krajem 15. stoljeća za pohranu pepela kralja Trailokanata i njegovih dvaju sinova (Borommarachathirata III. i Ramathibodija II.).',
+            architecture: 'Ovdje jasno vidite promjenu stila: umjesto ranijih kmerskih prangova, Ayutthaya usvaja vitki, elegantni zvonoliki chedi šrilankanskog (cejlonskog) tipa s malim ulaznim kapelicama (mondopima) na istočnoj strani svakog tornja.',
+            funFact: 'Godine 1500. kralj Ramathibodi II. dao je u glavnoj dvorani odliti 16 metara visokog stojećeg Budu prekrivenog s više od 250 kilograma čistog zlata. Burmanski su osvajači 1767. zapalili vatru oko kipa kako bi rastopili i odnijeli zlato, a brončanu jezgru kasnije je kralj Rama I. prenio u Bangkok (Wat Pho).',
+            photoSpot: 'Stanite na sjeveroistočni ugao dugačkog ciglenog zida klaustra: dijagonalna perspektiva hvata sva tri chedija u nizu bez gužve u kadru.',
+            practicalInfo: 'Sunce se bliži zenitu (11:30); nosite sunčane naočale i šešir jer svijetla žbuka tornjeva snažno reflektira svjetlost.',
+            warning: 'Penjanje po ciglenim zidovima i središnjim stepenicama chedija strogo je zabranjeno radi očuvanja UNESCO lokaliteta.'
+        },
+        {
+            id: 'stop4b',
+            badge: '4B',
+            optional: false,
+            category: 'temple',
+            ticketType: 'free',
+            title: 'Wihan Phra Mongkhon Bophit',
+            shortTitle: 'Wihan Phra Mongkhon',
+            time: '12:00',
+            distance: '1 min pješice uz izlaz iz točke 4',
+            ticket: 'Besplatan ulaz',
+            hours: '08:00–17:00',
+            duration: '15–20 min',
+            bikePark: 'Isti parking kao za točku 4',
+            dressCode: 'Izuvanje obuće + pokrivena ramena i koljena',
+            facilities: 'Natkrivena tržnica s voćem, vodom i WC-om',
+            coords: [14.3552, 100.5579],
+            svgOffset: [-12, 10],
+            svgType: 'bronze',
+            summary: 'Aktivno, mirisno svetište neposredno uz ruševine Wat Phra Si Sanpheta u kojem sjedi jedan od najvećih pozlaćenih brončanih kipova Bude u Tajlandu.',
+            highlights: [
+                'Monumentalni sjedeći Buda visok 12,5 metara (s postoljem gotovo 17 metara) u položaju svladavanja demona Mare.',
+                'Živa duhovna atmosfera: lokalne obitelji daruju lotosove pupoljke i lijepe zlatne listiće na male replike kipa.',
+                'Rashlađena unutrašnjost visokog bijelo-crvenog wihana sa zlatnim zabatom.'
+            ],
+            tip: 'Ponesite tanke čarape u džepu: oko podneva vanjske kamene pločice ispred ulaza (gdje se izuvaju cipele) mogu biti vrlo vruće za bosa stopala!',
+            extendedHistory: 'Izrađen vjerojatno krajem 15. ili početkom 16. stoljeća od jezgre od opeke presvučene brončanim pločama, ovaj golemi Buda prvotno je stajao pod vedrim nebom istočno od Kraljevske palače. Kralj Songtham dao ga je početkom 17. stoljeća premjestiti na sadašnje mjesto i natkriti dvoranom. Tijekom pada grada 1767. drveni krov je izgorio i urušio se na desnu ruku i glavu kipa, a današnju dvoranu u tradicionalnom stilu obnovila je tajlandska vlada 1956. uz donaciju tadašnjeg burmanskog premijera U Nua kao gestu povijesne pomirbe.',
+            architecture: 'Kip prikazuje mudru Bhumisparsha ("dodirivanje zemlje"): desna ruka spuštena je preko koljena s prstima usmjerenima prema tlu, pozivajući božicu zemlje Phra Mae Thorani za svjedokinju Budina prosvjetljenja.',
+            funFact: 'Prilikom obnove 1957. u šupljem lijevom ramenu golemog kipa arheolozi su otkrili stotine malih brončanih zavjetnih figura Bude iz različitih razdoblja Ayutthaye.',
+            photoSpot: 'S vanjskog podnožja širokog bijelog stubišta uhvatite kontrast bijelih stupova, crveno-zlatnog krova i ciglenih ruševina u pozadini.',
+            practicalInfo: 'Iza dvorane nalazi se velika natkrivena tržnica — odlično mjesto za kupiti svježu rashlađenu kokosovu vodu prije kratke dvominutne vožnje u muzej (5C).',
+            warning: 'Unutar dvorane ne okrećite stopala prema kipu Bude dok sjedite na podu.'
+        },
+        {
+            id: 'stop5c',
+            badge: '5C',
+            optional: false,
+            category: 'museum',
+            ticketType: 'paid',
+            title: 'Nacionalni muzej Chao Sam Phraya',
+            shortTitle: 'Muzej Chao Sam Phraya',
+            time: '12:20–13:50',
+            distance: '2 min južno od 4B (Opcija A • 550 m)',
+            ticket: '150 THB (Klima!)',
+            hours: '09:00–16:00 (Subotom OTVORENO; zatv. pon–uto)',
+            duration: '65–80 min',
+            bikePark: 'Čuvani sjenoviti parking unutar dvorišta muzeja',
+            dressCode: 'Pristojna odjeća (ponijeti košulju zbog jake klime!)',
+            facilities: 'Ormarići za ruksake, vrhunski WC, klima, automat s vodom',
+            coords: [14.3514, 100.5600],
+            svgOffset: [0, 0],
+            svgType: 'museum',
+            summary: 'Ključni potez Opcije A: umjesto vožnje od 2,5 km natrag na istok po najjačem suncu, za samo 2 minute stižete u ugodno klimatizirani muzej gdje vas čeka pravo kraljevsko zlato iz kripte Wat Ratchaburane!',
+            highlights: [
+                'Nova Zgrada kraljevskog zlata (Gold Exhibition Building): zlatni mač pobjede, kraljevska kruna, zlatni klečeći slon optočen draguljima i relikvijari iz kripte točke 1.',
+                'Glavna zgrada s remek-djelima budističke skulpture (Dvaravati, Lopburi, Sukhothai i Ayutthaya stil) te izrezbarenim drvenim vratima hramova.',
+                'Savršen bijeg od podnevne sparine (12:20–13:50) uz duboku klimatizaciju.'
+            ],
+            tip: 'Za ručak bez skretanja s Opcije A samo se spustite 3 min južnije do veganskog restorana Organic Room Ayutthaya na U-Thong Roadu — ili odaberite opcionalne točke u boji kadulje (5A Earl Thai i 5B Busaba Cafe)!',
+            extendedHistory: 'Muzej je 1961. svečano otvorio kralj Bhumibol Adulyadej (Rama IX.) i nazvao ga po kralju Borommarachathiratu II. (poznatom kao Chao Sam Phraya), graditelju Wat Ratchaburane. Zanimljivo je da je izgradnja muzeja financirana javnim donacijama u zamjenu za male olovne i keramičke zavjetne amulete pronađene u tisućama primjeraka unutar kripte Wat Ratchaburane i Wat Mahathata.',
+            architecture: 'Kompleks spaja modernističke paviljone s visokim tajlandskim krovovima, tradicijsku kuću od tikovine na stupovima usred jezerca i novu sigurnosnu galeriju zlata u kojoj su rekonstruirane podzemne komore kripti.',
+            funFact: 'Kraljevski mač pobjede (Phra Saeng Khan Chaiyasi) iz 1424. izrađen je od kaljenog čelika s koricama od čistog zlata i gorskog kristala — nakon više od 500 godina pod zemljom oštrica je izvađena gotovo bez hrđe!',
+            photoSpot: 'Tradicionalna drvena kuća na vodi u vrtu između paviljona pruža miran zeleni kadar (napomena: u dvorani sa zlatom fotografiranje je ograničeno ili zabranjeno, ovisno o postavu).',
+            practicalInfo: 'Veće ruksake ostavite u besplatnim ormarićima s ključem na ulazu u dvoranu zlata. Prebacite laganu maramu preko ramena jer je klimatizacija unutra vrlo snažna nakon vanjskih 33 °C.',
+            warning: 'Blagajna zatvara prodaju ulaznica oko 15:30, stoga je podnevni dolazak u 12:20 po Opciji A vremenski idealan.'
+        },
+        {
+            id: 'stop5a',
+            badge: '5A',
+            optional: true,
+            category: 'gastro',
+            ticketType: 'optional',
+            title: 'Earl Thai Restaurant (Opcionalno • Ručak)',
+            shortTitle: 'Earl Thai (Opc. ručak)',
+            time: 'Opcionalno (podne ili kraj kruga)',
+            distance: 'Istočni dio parka (2 min od Ban Henga)',
+            ticket: 'Jela ~80–160 THB • Klima',
+            hours: '10:30–20:30',
+            duration: '45–55 min',
+            bikePark: 'Ispred ulaza uz pogled kroz staklo',
+            dressCode: 'Ležerno',
+            facilities: 'Klima, Wi-Fi, čist WC, hladni napitci',
+            coords: [14.3575, 100.5698],
+            svgOffset: [10, 4],
+            svgType: 'gastro',
+            summary: 'Opcionalna gastro-točka u boji kadulje: omiljeni klimatizirani restoran s izvrsno označenim veganskim jelima. Po Opciji A možete ga posjetiti na samom kraju kruga (2 min od Ban Henga!) ili kao podnevni izlet na istok.',
+            highlights: [
+                'Bogat izbor biljnih verzija tajlandskih klasika: veganski Massaman i zeleni curry s tofuom, Pad Thai bez jaja i ribljeg umaka te svježe proljetne rolice.',
+                'Ugodan klimatizirani interijer i osoblje koje odlično razumije pojam "Vegan / Gin Jay".',
+                'Svježi smoothie od manga, marakuje ili lubenice za trenutni povrat energije.'
+            ],
+            tip: 'Ako u podne ne želite voziti natrag na istok od muzeja 5C, ručajte u Organic Room Ayutthaya (na južnoj ruti), a Earl Thai ostavite za opuštenu ranu večeru odmah nakon vraćanja bicikla u Ban Heng!',
+            extendedHistory: 'Istočni rub povijesnog parka oko ulice Naresuan i Chikun razvio se u glavno gastronomsko središte putnika na otoku. Tradicionalna tajlandska kuhinja prirodno se oslanja na kokosovo mlijeko, limunsku travu, galangal, listove kafir-limete i tofu, no u klasičnim receptima skriva se riblji umak (nam pla) i pasta od škampa (kapi) — zbog čega su restorani s provjerenom veganskom pripremom poput Earl Thaia pravi dragulj.',
+            architecture: 'Suvremeni otvoreni bistrot sa staklenim pročeljem i drvenim detaljima koji omogućuje da cijelo vrijeme s vašeg stola vidite parkirane bicikle.',
+            funFact: 'Massaman curry nastao je upravo na kozmopolitskom dvoru Ayutthaye u 17. stoljeću pod utjecajem perzijskih i indijskih trgovaca začinima (kardamom, cimet, klinčić i muškatni oraščić).',
+            photoSpot: 'Šareni pladanj s veganskim curryjem u kokosovom mlijeku i svježim tropskim smoothiejem uz prirodno svjetlo prozora.',
+            practicalInfo: 'Pokažite za svaki slučaj karticu "Gin Jay" iz taba Vegan & Info kako bi kuhinja izostavila riblji umak i kamenice.',
+            warning: 'Oko 12:30–13:15 zna biti popunjeno; na kraju kruga oko 17:30 atmosfera je vrlo mirna i ugodna.'
+        },
+        {
+            id: 'stop5b',
+            badge: '5B',
+            optional: true,
+            category: 'gastro',
+            ticketType: 'optional',
+            title: 'Busaba Cafe & Bake Lab (Opcionalno • Kava)',
+            shortTitle: 'Busaba Cafe (Opc. kava)',
+            time: 'Opcionalno (uz točku 1/2 ili kraj kruga)',
+            distance: 'Preko puta Wat Ratchaburane (Chikun Rd)',
+            ticket: 'Kava / napitci ~85–140 THB',
+            hours: '09:00–18:00',
+            duration: '25–35 min',
+            bikePark: 'Stalak uz drvored ispred kafića',
+            dressCode: 'Ležerno',
+            facilities: 'Jaka klima, Wi-Fi, utičnice za mobitel, WC',
+            coords: [14.3589, 100.5680],
+            svgOffset: [8, -12],
+            svgType: 'cafe',
+            summary: 'Opcionalna postaja u boji kadulje s jednim od najljepših pogleda na otoku: moderan specialty kafić čiji gornji kat kroz velika stakla gleda ravno na drevni prang Wat Ratchaburane.',
+            highlights: [
+                'Panoramski gornji kat s izravnim pogledom na toranj Wat Ratchaburane u visini očiju.',
+                'Vrhunska specialty kava (dostupno zobeno ili sojino mlijeko), ledeni americano s narančom ili kokosom te osvježavajući voćni čajevi.',
+                'Utičnice uz stolove ako trebate brzo dopuniti bateriju mobitela.'
+            ],
+            tip: 'Budući da se nalazi točno preko puta Wat Ratchaburane (točka 1), ovamo možete svratiti i na jutarnju ledenu kavu oko 09:40 između točaka 1 i 2, čime u podne potpuno ostajete na Opciji A!',
+            extendedHistory: 'Ulica Soi Chikun stoljećima je povezivala sjevernu riječnu luku Hua Ro sa središnjim hramskim kompleksom. Danas u njoj mlada generacija tajlandskih arhitekata i barista spaja minimalistički suvremeni dizajn s poštovanjem prema vizurama UNESCO-ove baštine.',
+            architecture: 'Dvokatni bijeli paviljon s fasadom od punog stakla projektiran je namjerno kao "okvir za sliku" prema silueti hrama iz 15. stoljeća s druge strane ceste.',
+            funFact: 'Tajlandska kultura specialty kave sa zrnima uzgojenim u sjevernim planinama Chiang Raija i Chiang Maija doživjela je pravi procvat, a lokalni hit za bicikliste je ledeni espresso sa svježim sokom tajlandske mandarine ili kokosovim nektarom (100% veganski!).',
+            photoSpot: 'Sjednite za stol uz prozor na katu i kadrirajte čašu ledene kave u prvom planu s mutnom siluetom pranga Wat Ratchaburane u pozadini.',
+            practicalInfo: 'Kod pekarskih slastica provjerite sastav (većina kolača sadrži maslac/jaja), dok su crne kave, kave sa zobenim mlijekom i voćne sode siguran veganski odabir.',
+            warning: 'Zatvara se u 18:00 — ako ga ostavljate za kraj kruga, stignite najkasnije do 17:20.'
+        },
+        {
+            id: 'stop6',
+            badge: '6',
+            optional: false,
+            category: 'temple',
+            ticketType: 'free',
+            title: 'Wat Lokayasutharam (Ležeći Buda)',
+            shortTitle: 'Ležeći Buda (6)',
+            time: '14:30',
+            distance: '5 min zapadno od muzeja 5C (1,3 km)',
+            ticket: 'Besplatan ulaz',
+            hours: 'Otvoreno cijeli dan (najljepše 14:30–16:30)',
+            duration: '20–25 min',
+            bikePark: 'Otvoreni parking točno nasuprot kipa',
+            dressCode: 'Pristojna odjeća',
+            facilities: 'Štandovi s hladnim pićem i WC uz parkiralište',
+            coords: [14.3564, 100.5518],
+            svgOffset: [0, 0],
+            svgType: 'reclining',
+            summary: 'Popodnevna dionica na mirnijoj zapadnoj strani otoka vodi vas do monumentalnog 42-metarskog Ležećeg Bude pod vedrim nebom.',
+            highlights: [
+                'Impresivni kip Bude dug 42 metra i visok 8 metara, izrađen od opeke prekrivene bijelom žbukom.',
+                'Glava Bude oslonjena na dlan i raskošno izrezbareni pupoljak lotosa.',
+                'Stopala s prstima potpuno jednake duljine — jedan od 32 sveta znaka Velikog Bića (Mahapurusha) u budističkoj ikonografiji.'
+            ],
+            tip: 'Od muzeja 5C vozite ravno zapadno mirnim cestama (samo 5 minuta vožnje) — izbjegavate glavne prometnice i dolazite kad se popodnevno sunce spušta iza vaših leđa.',
+            extendedHistory: 'Sagrađen u srednjem razdoblju Ayutthaye, ovaj golemi kip nekoć se nalazio unutar prostrane natkrivene dvorane (wihana), od koje su nakon požara 1767. preostali samo zdepasti osmerokutni stupovi od opeke. Budući da kip nije bio prekriven zlatom nego žbukom, preživio je pustošenje gotovo neoštećen, a veću restauraciju doživio je 1954. i ponovno posljednjih godina.',
+            architecture: 'Položaj Bude na desnom boku, s licem okrenutim prema istoku i blaženim, spokojnim osmijehom, prikazuje Parinirvanu — trenutak Budina konačnog odlaska iz zemaljskog kruga ponovnih rođenja.',
+            funFact: 'Tijekom većeg dijela godine kip je ogrnut golemim platnom boje šafrana dugim preko 40 metara koje zajednički doniraju hodočasnici; povremeno je bez tkanine kako bi se bijela žbuka sušila nakon monsunskih kiša.',
+            photoSpot: 'Stanite kod južnog kraja (kod golemih stopala) pod kutom od 45 stupnjeva: tako u jedan kadar hvataju cijela 42 metra kipa s lotosovim uzglavljem u daljini.',
+            practicalInfo: 'Bicikl zaključajte uz drvene štandove preko puta ceste odakle ga stalno imate na oku.',
+            warning: 'Ovdje nema puno prirodnog hlada uz sam kip — zadržavanje od 20 minuta sasvim je dovoljno.'
+        },
+        {
+            id: 'stop6b',
+            badge: '6B',
+            optional: false,
+            category: 'temple',
+            ticketType: 'free',
+            title: 'Wat Worachettharam',
+            shortTitle: 'Wat Worachettharam',
+            time: '15:05',
+            distance: '2 min zapadno od Ležećeg Bude (350 m)',
+            ticket: 'Besplatan ulaz',
+            hours: 'Slobodan pristup tijekom dana',
+            duration: '20 min',
+            bikePark: 'Uz travnati rub ispred ciglenog zida',
+            dressCode: 'Pristojna odjeća',
+            facilities: 'Nema trgovina — mirna arheološka zona',
+            coords: [14.3552, 100.5495],
+            svgOffset: [0, 0],
+            svgType: 'ruins',
+            summary: 'Skriveni, obrasli dragulj na zapadnom rubu otoka kamo autobusne ture ne zalaze — mjesto tišine, crvene opeke i sjećanja na legendarnog kralja-ratnika Naresuana Velikog.',
+            highlights: [
+                'Visoki zvonoliki chedi od crvene opeke u zaštićenom zelenilu bez ijednog štanda i gužve.',
+                'Rijetko očuvan četverokutni mondop (svetište s nekoć šiljastim krovom) u kojem sjedi stari kameni Buda.',
+                'Čarobno koso popodnevno svjetlo koje oko 15:15 pali toplu boju stoljetnih cigli.'
+            ],
+            tip: 'Ovo je najtiša točka cijelog dana: ugasite zvukove, sjednite na zidić u hladu drveća i osluhnite ptice prije spuštanja na južnu obalu otoka.',
+            extendedHistory: 'Hram je oko 1593.–1605. podigao kralj Ekathotsarot ("Brat Kralj", jer je naziv Worachettha na palijskom znači "plemeniti stariji brat") kako bi pohranio kremirani pepeo svog slavnog brata — kralja Naresuana Velikog. Naresuan je najslavniji vojskovođa tajlandske povijesti koji je 1584. proglasio neovisnost Ayutthaye od Burme i 1593. pobijedio burmanskog prijestolonasljednika u znamenitom dvoboju na slonovima.',
+            architecture: 'Raspored spaja klasični cejlonski zvonoliki chedi sa susjednim kockastim mondopom debelih ciglenih zidova s visokim uskim prorezima za svjetlost umjesto klasičnih prozora.',
+            funFact: 'Među povjesničarima postoji zanimljiva rasprava odnosi li se naziv "Wat Worachettha" na ovaj hram na otoku ili na istoimeni šumski hram 2 km zapadno izvan otoka — no ovaj otočni kompleks ostaje jedan od najautentičnijih netaknutih kutaka povijesnog parka.',
+            photoSpot: 'Kadrirajte sjedećeg Budu kroz srušeni cigleni otvor dvorane wihana sa zvonolikim chedijem u pozadini.',
+            practicalInfo: 'Nakon obilaska nastavite cestom prema jugu do kružne ulice U-Thong Road uz rijeku Chao Phraya, kojom uz ugodan povjetarac s vode vozite prema točki 7.',
+            warning: 'U mirnim uličicama oko ovog hrama često drijemaju psi lutalice (soi dogs) — vozite umjereno i ako zalaju, mirno stanite i siđite s bicikla.'
+        },
+        {
+            id: 'stop7',
+            badge: '7',
+            optional: false,
+            category: 'gastro',
+            ticketType: 'other',
+            title: 'Ulica Roti Sai Mai-a',
+            shortTitle: 'Roti Sai Mai ulica',
+            time: '16:10',
+            distance: '10 min južnom obalom uz rijeku (2,5 km)',
+            ticket: 'Paketić ~40–60 THB',
+            hours: '07:00–18:00',
+            duration: '15–20 min',
+            bikePark: 'Neposredno ispred odabranog štanda',
+            dressCode: 'Ležerno',
+            facilities: '7-Eleven i trgovine odmah uz ulicu',
+            coords: [14.3444, 100.5663],
+            svgOffset: [0, 0],
+            svgType: 'roti',
+            summary: 'Slatka nagrada na južnoj obali U-Thong Roada (nasuprot bolnice Ayutthaya): niz živopisnih štandova gdje se pred vašim očima peku vruće tanke palačinke i pune svilenkastom šećernom vunom.',
+            highlights: [
+                'Uživo promatrajte vještinu majstora koji jednom rukom utiskuju kuglu elastičnog tijesta na vruću ploču i u dvije sekunde skidaju papirnato tanak roti.',
+                'Zelene palačinke prirodno obojene i mirisne po listu pandana (bai toey) ili klasične bijele sa sezamom.',
+                'Ručno razvučene niti karameliziranog šećera (sai mai) s okusom pandana, jagode ili karamele.'
+            ],
+            tip: 'Otvorite tajlandsku audio-karticu "Mai sai nom" (bez mlijeka/maslaca) — tradicionalno tijesto (brašno, voda, sol) i šećerne niti su prirodno 100% veganski!',
+            extendedHistory: 'Roti Sai Mai živući je jestivi spomenik kozmopolitske prošlosti Ayutthaye. Slastica je nastala u lokalnoj tajlandsko-muslimanskoj zajednici potomaka perzijskih i južnoazijskih trgovaca koji su u 17. stoljeću živjeli uz južnu obalu otoka. Spajanjem tankog beskvasnog kruha (roti) s perzijskom tehnikom ručnog izvlačenja tisuća šećernih niti (srodnom slastici pashmak) stvoren je najpoznatiji suvenir grada.',
+            architecture: 'Kako se jede: položite jednu toplu palačinku na dlan, stavite u sredinu šaku pahuljastih šećernih niti, preklopite dno i zarolajte u mali smotuljak veličine zalogaja!',
+            funFact: 'Najpoznatiji obiteljski štandovi u ovoj ulici (poput Abeedeen-Pranom Sangaroon) nose Michelin Bib Gourmand oznaku ulićne hrane, a cijena paketića ostala je oko 40–50 bahta.',
+            photoSpot: 'Snimite kratki krupni kadar ruku majstora dok baca tijesto na vruću željeznu ploču okružen brdima pastelno zelene i ružičaste šećerne vune.',
+            practicalInfo: 'Vrećica s odvojenim toplim palačinkama i šećernom vunom savršeno stane u košaricu bicikla i ostaje svježa do večeri.',
+            warning: 'Ulica U-Thong ispred bolnice prometnija je oko 16:00–17:00; pri zaustavljanju uz štand povucite bicikl sasvim uz rub pločnika.'
+        },
+        {
+            id: 'stop7b',
+            badge: '7B',
+            optional: false,
+            category: 'photo',
+            ticketType: 'free',
+            title: 'Vidikovac Wat Phutthaisawan (Zlatni sat)',
+            shortTitle: 'Vidikovac Phutthaisawan',
+            time: '16:55',
+            distance: '4 min istočno uz rijeku (1,1 km)',
+            ticket: 'Besplatno (pogled s obale)',
+            hours: 'Otvorena šetnica uz rijeku (najljepše 16:45–17:45)',
+            duration: '15–20 min',
+            bikePark: 'Uz ogradu riječne šetnice na U-Thong Rd',
+            dressCode: 'Ležerno',
+            facilities: 'Restoran Sala Ayutthaya i kafići uz obalu u blizini',
+            coords: [14.3476, 100.5756],
+            svgOffset: [0, 0],
+            svgType: 'phutthaisawan',
+            summary: 'Veliko finale biciklističkog kruga na samoj ruti prema Ban Hengu: pogled preko široke rijeke Chao Phraya na blistavo bijeli kraljevski prang Wat Phutthaisawana okupan toplim zrakama zalaska sunca.',
+            highlights: [
+                'Panoramski pogled s obale U-Thong Roada (blizu pristaništa i Sala Ayutthaye) ravno na bijeli središnji prang i crveno-zlatne krovove na suprotnoj obali.',
+                'Riječni brodovi i teglenice s rižom koji u zlatnom satu polako klize rijekom Chao Phraya.',
+                'Nema potrebe za prelaskom visokog mosta s biciklima — najljepša razglednica hrama pruža se upravo s ove otočne obale!'
+            ],
+            tip: 'Otvorite ovdje jedan topli smotuljak Roti Sai Mai-a koji ste maloprije kupili i uživajte u pogledu na rijeku; do Ban Henga (točka 0) preostaje vam još samo 4 minute ravne vožnje prema sjeveru!',
+            extendedHistory: 'Prije nego što je 1350. službeno utemeljio prijestolnicu na otoku, kralj U-Thong smjestio je svoj privremeni dvor upravo na toj južnoj obali preko rijeke, na mjestu zvanom Wiang Lek. Tri godine kasnije, 1353., na mjestu svog prvog šatora podigao je kraljevski samostan Wat Phutthaisawan. Budući da se nalazio izvan glavnog otoka i služio i kao uporište tijekom opsade, njegov veličanstveni središnji prang preživio je 1767. godinu bez rušenja!',
+            architecture: 'Blistavo bijelo okrečeni prang na visokom postolju zadržao je izvornu žbuku i proporcije ranog 14. stoljeća, dajući vam rijetku sliku kako su nekoć u punom sjaju izgledali i danas ogoljeni cigleni tornjevi Wat Mahathata i Ratchaburane.',
+            funFact: 'U ovom se samostanu u 17. stoljeću školovao i budući veliki kralj Narai, a unutar njegovih zidina preživjele su i iznimne freske europskih jedrenjaka i hodočasničkih brodova.',
+            photoSpot: 'Naslonite bicikl uz riječnu ogradu na U-Thong Roadu tako da košarica bicikla bude u prednjem kutu kadra, a rijeka Chao Phraya i bijeli prang u toplom narančastom svjetlu u pozadini.',
+            practicalInfo: 'Odavde pratite U-Thong Road uz rijeku Pa Sak prema sjeveru oko 1,2 km (4–5 min lagane vožnje) ravno do Ban Henga kako biste vratili bicikle prije sumraka (oko 17:35).',
+            warning: 'Sumrak u prosincu u Tajlandu pada brzo oko 17:45–17:55 — krenite prema Ban Hengu dok je još uvijek dobro dnevno svjetlo.'
+        }
+    ];
+
+    // Glavna kružna ruta (Opcija A): isključivo glavne točke 0 -> 1 -> 2 -> 3 -> 4 -> 4B -> 5C -> 6 -> 6B -> 7 -> 7B -> 0
+    const mainStops = stopsData.filter(s => !s.optional);
+    const mainRouteCoords = [...mainStops.map(s => s.coords), mainStops[0].coords];
+
+    // Opcionalna gastro spojnica u boji kadulje (povezuje istočni dio rute s 5A i 5B)
+    const optionalSageCoords = [
+        stopsData.find(s => s.id === 'stop0').coords,
+        stopsData.find(s => s.id === 'stop5a').coords,
+        stopsData.find(s => s.id === 'stop5b').coords,
+        stopsData.find(s => s.id === 'stop1').coords
+    ];
+
+    const veganSpots = [
+        {
+            id: 'vegan-organic-room',
+            name: 'Organic Room Ayutthaya',
+            tag: 'Hit za Opciju A • 2 str. biljnog menija',
+            coords: [14.3422, 100.5540],
+            routeStopId: null,
+            desc: 'U-Thong Road na južnoj strani (3 min južno od muzeja 5C!). Trgovina zdrave hrane s restoranom na katu, veganskim zdjelama, curryjima i hladno prešanim sokovima — idealan ručak bez vraćanja na istok.'
+        },
+        {
+            id: 'vegan-earl-thai',
+            name: 'Earl Thai Restaurant',
+            tag: 'Točka 5A (Kadulja) • Klima',
+            coords: [14.3575, 100.5698],
+            routeStopId: 'stop5a',
+            desc: 'Naša opcionalna točka 5A blizu Ban Henga i Wat Mahathata. Odličan izbor veganskih curryja i pad thaia u klimatiziranom prostoru (odlično za ranu večeru po povratku s kruga ili podnevni predah).'
+        },
+        {
+            id: 'vegan-busaba',
+            name: 'Busaba Cafe & Bake Lab',
+            tag: 'Točka 5B (Kadulja) • Kava s pogledom',
+            coords: [14.3589, 100.5680],
+            routeStopId: 'stop5b',
+            desc: 'Naša opcionalna točka 5B preko puta Wat Ratchaburane. Gornji kat s pogledom na hram, specialty kava sa zobenim/sojinim mlijekom i voćnim osvježenjima.'
+        },
+        {
+            id: 'vegan-youta-jay',
+            name: 'Youta Jay Vegetarian Food',
+            tag: '100% Jay Vegansko (07:00–15:00)',
+            coords: [14.3612, 100.5715],
+            routeStopId: null,
+            desc: 'Tambon Hua Ro (sjeveroistok otoka, 3 min od Ban Henga). Potpuno autentično lokalno Jay mjesto sa žutim zastavicama bez turističkih cijena — riža s gotovim curryjima, gljivama i tofuom.'
+        },
+        {
+            id: 'vegan-malakor',
+            name: 'Malakor Kitchen and Cafe',
+            tag: 'Preko puta hramova 1 i 2',
+            coords: [14.3576, 100.5686],
+            routeStopId: null,
+            desc: 'Ulica Chikun, tik uz Wat Mahathat i Ratchaburanu. Ugodna terasa; kod narudžbe pokažite karticu bez jaja i ribljeg umaka.'
+        },
+        {
+            id: 'vegan-sala',
+            name: 'Sala Ayutthaya Eatery & Bar',
+            tag: 'Uz točku 7B • Večera uz rijeku',
+            coords: [14.3478, 100.5760],
+            routeStopId: null,
+            desc: 'Neposredno uz našu foto-točku 7B na U-Thong Roadu! Dizajnerska terasa uz rijeku s izravnim pogledom na noću osvijetljeni bijeli prang Wat Phutthaisawana i zasebnim biljnim jelima.'
+        }
+    ];
+
+    const thaiPhrases = [
+        { thai: 'กินเจ', phonetic: '"Gin Jay"', label: '100% vegan', desc: 'Jedem strogo veganski (Jay) – bez mesa, ribe, jaja, mlijeka i ribljeg umaka.' },
+        { thai: 'ไม่ใส่น้ำปลา', phonetic: '"Mai sai nam pla"', label: 'Bez ribljeg umaka', desc: 'Molim vas nemojte staviti riblji umak (i umak od kamenica).' },
+        { thai: 'ไม่ใส่ไข่', phonetic: '"Mai sai khai"', label: 'Bez jaja', desc: 'Molim vas pripremite jelo bez jaja.' },
+        { thai: 'ไม่ใส่นม / เนย', phonetic: '"Mai sai nom / noei"', label: 'Bez mlijeka i maslaca', desc: 'Bez mlijeka i maslaca – idealno za provjeru kod Roti Sai Mai štandova.' },
+        { thai: 'ห้องน้ำอยู่ที่ไหน', phonetic: '"Hong nam yoo tee nai?"', label: 'Gdje je WC?', desc: 'Oprostite, gdje se nalazi toalet?' },
+        { thai: 'จักรยานยางแบน ช่วยหน่อย', phonetic: '"Jak-kra-yan yang baen"', label: 'Puknuta guma / Pomoć', desc: 'Pukla mi je guma na biciklu, možete li mi pomoći?' }
+    ];
+
+    const bikeChecklistItems = [
+        { id: 'chk_brakes', text: 'Kočnice, tlak u gumama, košarica i sajla s lokotom' },
+        { id: 'chk_water', text: 'Najmanje 1 L vode po osobi + krema za sunce / šešir' },
+        { id: 'chk_scarf', text: 'Lagana marama ili majica za ramena i hlače ispod koljena' },
+        { id: 'chk_socks', text: 'Tanke čarape u ruksaku (vruće pločice pri izuvanju u 4B)' },
+        { id: 'chk_offline', text: 'Spremljena offline ulična karta otoka na Wi-Fi mreži' }
+    ];
+
+    // =========================================================================
+    // 2. PRILAGOĐENE ARHITEKTONSKE I GASTRO SVG ILUSTRACIJE PO TOČKI (13 vrsta)
+    // =========================================================================
+    function getStopSVG(type) {
+        const templates = {
+            start: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1B6347"/><stop offset="100%" stop-color="#0F3A29"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg0)"/><circle cx="320" cy="48" r="28" fill="#FFF7D6" opacity="0.22"/><path d="M0 155 Q120 140 260 155 T400 155 L400 200 L0 200Z" fill="rgba(0,0,0,0.22)"/><circle cx="150" cy="135" r="26" fill="none" stroke="#FFF7D6" stroke-width="5"/><circle cx="250" cy="135" r="26" fill="none" stroke="#FFF7D6" stroke-width="5"/><path d="M150 135 L190 95 L235 95 L250 135 M190 95 L195 135 L150 135 M182 88 L200 88 M232 84 L245 84 L235 95" fill="none" stroke="#FCECC2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="238" y="90" width="18" height="14" rx="3" fill="#D8C08E"/></svg>`,
+            prang: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#692011"/><stop offset="100%" stop-color="#B8801D"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg1)"/><circle cx="200" cy="85" r="55" fill="#FFF7D6" opacity="0.18"/><path d="M172 165 L178 125 L186 80 L200 28 L214 80 L222 125 L228 165Z" fill="#FFF7D6"/><rect x="192" y="135" width="16" height="30" rx="8" fill="#692011"/><path d="M125 165 L132 130 L140 105 L148 130 L155 165Z" fill="#FFF7D6" opacity="0.72"/><path d="M245 165 L252 130 L260 105 L268 130 L275 165Z" fill="#FFF7D6" opacity="0.72"/><rect y="165" width="400" height="35" fill="#1C130D" opacity="0.32"/></svg>`,
+            bodhi: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1B6347"/><stop offset="100%" stop-color="#5C3D2E"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg2)"/><ellipse cx="200" cy="110" rx="34" ry="42" fill="#E8C99B"/><path d="M172 80 Q180 65 200 62 Q220 65 228 80" fill="#D4AE7A"/><path d="M140 200 Q165 140 175 95 Q150 55 120 20 M260 200 Q235 140 225 95 Q250 55 280 20 M160 200 Q185 160 200 155 Q215 160 240 200" fill="none" stroke="#3D2618" stroke-width="10" stroke-linecap="round"/><circle cx="130" cy="40" r="24" fill="#2D8A65" opacity="0.65"/><circle cx="270" cy="42" r="26" fill="#2D8A65" opacity="0.65"/></svg>`,
+            lake: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#B8801D"/><stop offset="55%" stop-color="#8A2E1B"/><stop offset="56%" stop-color="#1B6347"/><stop offset="100%" stop-color="#113D2D"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg3)"/><path d="M180 110 L190 60 L200 28 L210 60 L220 110Z" fill="#FFF7D6"/><path d="M180 112 L190 152 L200 178 L210 152 L220 112Z" fill="#FFF7D6" opacity="0.28"/><ellipse cx="110" cy="155" rx="22" ry="6" fill="#6EE7B7" opacity="0.55"/><ellipse cx="295" cy="145" rx="26" ry="7" fill="#6EE7B7" opacity="0.55"/></svg>`,
+            chedis: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1C130D"/><stop offset="100%" stop-color="#8A2E1B"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg4)"/><circle cx="310" cy="45" r="22" fill="#FFF7D6" opacity="0.25"/><g fill="#FFF7D6"><path d="M85 160 C85 130 110 120 110 100 L115 58 L120 100 C120 120 145 130 145 160Z"/><path d="M168 160 C168 125 195 112 195 88 L200 38 L205 88 C205 112 232 125 232 160Z"/><path d="M255 160 C255 130 280 120 280 100 L285 58 L290 100 C290 120 315 130 315 160Z"/></g><rect y="160" width="400" height="40" fill="#18120F" opacity="0.45"/></svg>`,
+            bronze: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg4b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4A2511"/><stop offset="100%" stop-color="#8A2E1B"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg4b)"/><path d="M110 175 L135 120 Q200 100 265 120 L290 175Z" fill="#D49B2A"/><circle cx="200" cy="86" r="24" fill="#F0C05A"/><path d="M192 64 L200 42 L208 64Z" fill="#FFF7D6"/><ellipse cx="200" cy="175" rx="95" ry="12" fill="#692011"/></svg>`,
+            museum: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1C130D"/><stop offset="100%" stop-color="#5B4223"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg5)"/><path d="M95 85 L200 36 L305 85Z" fill="#D49B2A"/><rect x="115" y="85" width="170" height="75" fill="#FFF7D6" opacity="0.95"/><rect x="132" y="98" width="14" height="62" fill="#B8801D"/><rect x="193" y="98" width="14" height="62" fill="#B8801D"/><rect x="254" y="98" width="14" height="62" fill="#B8801D"/><rect x="95" y="160" width="210" height="14" fill="#D49B2A"/></svg>`,
+            gastro: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg5a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#124632"/><stop offset="100%" stop-color="#2D8A65"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg5a)"/><circle cx="200" cy="115" r="56" fill="#FFF7D6" opacity="0.16"/><path d="M125 115 Q125 162 200 162 Q275 162 275 115 Z" fill="#FFF7D6"/><ellipse cx="200" cy="115" rx="75" ry="18" fill="#FCECC2"/><circle cx="176" cy="113" r="11" fill="#1B6347"/><circle cx="205" cy="116" r="12" fill="#D97706"/><circle cx="228" cy="111" r="10" fill="#16A34A"/><path d="M182 78 Q190 62 182 48 M204 75 Q212 58 204 44 M224 78 Q232 62 224 48" stroke="#FFF7D6" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.75"/></svg>`,
+            cafe: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg5b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1B6347"/><stop offset="100%" stop-color="#6E472B"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg5b)"/><path d="M275 162 L282 115 L290 78 L298 115 L305 162Z" fill="#FFF7D6" opacity="0.28"/><rect x="135" y="72" width="68" height="90" rx="10" fill="#FFF7D6"/><rect x="141" y="96" width="56" height="60" rx="6" fill="#92400E"/><path d="M175 72 L188 42" stroke="#FCECC2" stroke-width="5" stroke-linecap="round"/><rect x="147" y="84" width="16" height="14" rx="3" fill="#FFF7D6" opacity="0.7"/><rect x="169" y="87" width="16" height="14" rx="3" fill="#FFF7D6" opacity="0.7"/></svg>`,
+            reclining: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8A2E1B"/><stop offset="100%" stop-color="#E58E26"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg6)"/><rect x="65" y="140" width="270" height="28" rx="10" fill="#FFF7D6"/><rect x="95" y="114" width="220" height="32" rx="16" fill="#F97316"/><circle cx="105" cy="106" r="22" fill="#FFF7D6"/><path d="M98 85 L105 70 L112 85Z" fill="#FCECC2"/></svg>`,
+            ruins: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg6b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#23483A"/><stop offset="100%" stop-color="#692011"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg6b)"/><path d="M165 165 L178 95 L200 45 L222 95 L235 165Z" fill="#C88A24" opacity="0.9"/><path d="M105 165 L112 118 L148 118 L154 165Z" fill="#8A2E1B"/><circle cx="268" cy="145" r="28" fill="#1B6347"/><circle cx="132" cy="154" r="22" fill="#1B6347"/></svg>`,
+            roti: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1B6347"/><stop offset="100%" stop-color="#B8801D"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg7)"/><circle cx="200" cy="105" r="56" fill="#FFF7D6" opacity="0.94"/><circle cx="185" cy="95" r="18" fill="#F472B6" opacity="0.85"/><circle cx="215" cy="95" r="18" fill="#4ADE80" opacity="0.85"/><circle cx="200" cy="118" r="18" fill="#FACC15" opacity="0.85"/></svg>`,
+            phutthaisawan: `<svg viewBox="0 0 400 200" class="w-full h-44 rounded-2xl shadow-md"><defs><linearGradient id="bg7b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8A2E1B"/><stop offset="52%" stop-color="#E58E26"/><stop offset="58%" stop-color="#FDE68A"/><stop offset="59%" stop-color="#1E3A5F"/><stop offset="100%" stop-color="#0F1F36"/></linearGradient></defs><rect width="400" height="200" fill="url(#bg7b)"/><circle cx="265" cy="84" r="34" fill="#FFF7D6" opacity="0.45"/><path d="M174 118 L182 82 L191 52 L200 24 L209 52 L218 82 L226 118Z" fill="#FFFFFF"/><path d="M132 118 L156 96 L180 118Z" fill="#B8801D"/><path d="M220 118 L244 96 L268 118Z" fill="#B8801D"/><path d="M180 121 L190 158 L200 184 L210 158 L220 121Z" fill="#FFF7D6" opacity="0.32"/><line x1="120" y1="142" x2="280" y2="142" stroke="#FDE68A" stroke-width="2" opacity="0.5"/></svg>`
+        };
+        return templates[type] || templates.prang;
+    }
+
+    // =========================================================================
+    // 3. STANJE APLIKACIJE, POVIJEST (ANDROID BACK), KONTRAST ZA SUNCE
+    // =========================================================================
+    let visited = safeGetStorage('ayutthaya_app_visited', []);
+    let stopNotes = safeGetStorage('ayutthaya_stop_notes', {});
+    let checklistState = safeGetStorage('ayutthaya_bike_checklist', {});
+    let cachedTileModes = safeGetStorage('ayutthaya_tiles_cached_modes', []);
+    let sunlightMode = safeGetStorage('ayutthaya_sunlight_mode', false);
+
+    let currentTab = 'home';
+    let lastTabBeforeDetail = 'stops';
+    let activeDetailId = 'stop0';
+    let activeDetailSubTab = 'summary'; // 'summary' | 'history' | 'practical'
+    let activeStopsFilter = 'all';      // 'all' | 'remaining' | 'main' | 'optional' | 'combo' | 'free'
+    let selectedSheetItem = { isVegan: false, id: 'stop0' };
+    let currentModalPhrase = null;
+    let suppressHistoryPush = false;
+
+    function applySunlightMode() {
+        document.body.classList.toggle('sunlight-mode', sunlightMode);
+        const btn = document.getElementById('btn-sunlight');
+        if (btn) {
+            btn.className = sunlightMode
+                ? 'w-8 h-8 rounded-full bg-terracotta text-creamCard flex items-center justify-center text-xs shadow active:scale-95 transition'
+                : 'w-8 h-8 rounded-full cream-deep-surface text-charcoal flex items-center justify-center text-xs active:scale-95 transition';
+        }
+    }
+
+    function toggleSunlightMode() {
+        sunlightMode = !sunlightMode;
+        safeSetStorage('ayutthaya_sunlight_mode', sunlightMode);
+        applySunlightMode();
+    }
+
+    function switchTab(tab, pushHistory = true) {
+        stopAudioGuide();
+        currentTab = tab;
+        document.querySelectorAll('.app-screen').forEach(s => {
+            s.classList.remove('active', 'active-flex');
+        });
+        const target = document.getElementById(`screen-${tab}`);
+        if (tab === 'map') target.classList.add('active-flex');
+        else target.classList.add('active');
+
+        document.getElementById('header-back-btn').classList.add('hidden');
+        document.getElementById('header-logo').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+
+        const titles = {
+            home: ['Ayutthaya 19.12.', 'Subota • Opcija A + Gastro'],
+            map: ['Karta rute & GPS', 'Opcija A + Kadulja 5A/5B'],
+            stops: ['Točke rute', '11 glavnih + 2 opcionalne'],
+            vegan: ['Vegan & Info', 'Hrana • Audio fraze • Budžet']
+        };
+        document.getElementById('header-title').textContent = titles[tab][0];
+        document.getElementById('header-subtitle').textContent = titles[tab][1];
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.remove('text-terracotta');
+            b.classList.add('text-ink-muted');
+        });
+        const activeBtn = document.getElementById(`nav-${tab}`);
+        if (activeBtn) {
+            activeBtn.classList.add('text-terracotta');
+            activeBtn.classList.remove('text-ink-muted');
+        }
+
+        document.getElementById('app-viewport').scrollTop = 0;
+
+        if (pushHistory && !suppressHistoryPush) {
+            try {
+                history.pushState({ screen: tab }, '');
+            } catch (e) {}
+        }
+
+        if (tab === 'map') {
+            setTimeout(() => {
+                if (map) {
+                    map.invalidateSize();
+                    if (currentMapMode !== 'svg' && routeBounds && !userGpsCoords) {
+                        map.fitBounds(routeBounds, { padding: [26, 26] });
+                    }
+                }
+            }, 120);
+        }
+    }
+
+    // =========================================================================
+    // 4. KARTICA DETALJA TOČKE S 3 BRZA POD-TABA + AUDIO VODIČ + BILJEŠKE
+    // =========================================================================
+    function openStopDetail(stopId, fromTab = null, subTab = 'summary', pushHistory = true) {
+        stopAudioGuide();
+        if (fromTab) lastTabBeforeDetail = fromTab;
+        else if (currentTab !== 'detail') lastTabBeforeDetail = currentTab;
+
+        currentTab = 'detail';
+        activeDetailId = stopId;
+        activeDetailSubTab = subTab;
+
+        if (pushHistory && !suppressHistoryPush) {
+            try {
+                history.pushState({ screen: 'detail', stopId, fromTab: lastTabBeforeDetail }, '');
+            } catch (e) {}
+        }
+
+        renderActiveStopDetail();
+        document.getElementById('app-viewport').scrollTop = 0;
+    }
+
+    function setDetailSubTab(subTab) {
+        activeDetailSubTab = subTab;
+        renderActiveStopDetail();
+    }
+
+    function saveStopNote(stopId, val) {
+        stopNotes[stopId] = val;
+        safeSetStorage('ayutthaya_stop_notes', stopNotes);
+    }
+
+    function renderActiveStopDetail() {
+        const idx = stopsData.findIndex(s => s.id === activeDetailId);
+        const st = stopsData[idx];
+        if (!st) return;
+
+        const isVisited = visited.includes(st.id);
+        const isOpt = st.optional;
+        const accentBg = isOpt ? 'bg-sage' : 'bg-terracotta';
+        const accentText = isOpt ? 'text-sage' : 'text-terracotta';
+
+        const prev = idx > 0 ? stopsData[idx - 1] : null;
+        const next = idx < stopsData.length - 1 ? stopsData[idx + 1] : null;
+
+        const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${st.coords[0]},${st.coords[1]}`;
+        const geoUri = `geo:${st.coords[0]},${st.coords[1]}?q=${st.coords[0]},${st.coords[1]}(${encodeURIComponent(st.title)})`;
+
+        // Izračun žive GPS udaljenosti ako imamo lokaciju
+        let gpsDistChip = '';
+        if (userGpsCoords) {
+            const dMeters = haversineMeters(userGpsCoords[0], userGpsCoords[1], st.coords[0], st.coords[1]);
+            const bearing = cardinalDirection(userGpsCoords[0], userGpsCoords[1], st.coords[0], st.coords[1]);
+            gpsDistChip = `<span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[11px] font-extrabold"><i class="fa-solid fa-location-arrow mr-1"></i>${formatDistance(dMeters)} (${bearing})</span>`;
+        }
+
+        document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active', 'active-flex'));
+        document.getElementById('screen-detail').classList.add('active');
+
+        document.getElementById('header-back-btn').classList.remove('hidden');
+        document.getElementById('header-logo').classList.add('hidden');
+        document.getElementById('header-title').textContent = `${st.badge}. ${st.shortTitle}`;
+        document.getElementById('header-subtitle').textContent = isOpt ? `Opcionalno (Kadulja) • ${st.ticket}` : `${st.time} • ${st.distance}`;
+
+        // Sadržaj ovisno o odabranom od 3 brza pod-taba
+        let subTabHtml = '';
+        if (activeDetailSubTab === 'summary') {
+            const highlightsHtml = st.highlights.map(h => `
+                <li class="flex items-start space-x-2.5">
+                    <i class="fa-solid fa-circle-check ${accentText} text-xs mt-1 shrink-0"></i>
+                    <span>${h}</span>
+                </li>
+            `).join('');
+
+            subTabHtml = `
+                <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-3">
+                    <p class="text-xs sm:text-sm text-charcoal leading-relaxed font-medium">${st.summary}</p>
+
+                    <!-- 4 Brze terenske činjenice -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="cream-deep-surface rounded-xl p-2.5">
+                            <div class="text-[10px] font-extrabold uppercase ${accentText}"><i class="fa-regular fa-clock mr-1"></i>Vrijeme &amp; Trajanje</div>
+                            <div class="text-[11px] font-bold text-charcoal mt-0.5">${st.hours}</div>
+                            <div class="text-[10px] text-ink-muted">Obilazak: ${st.duration}</div>
+                        </div>
+                        <div class="cream-deep-surface rounded-xl p-2.5">
+                            <div class="text-[10px] font-extrabold uppercase ${accentText}"><i class="fa-solid fa-bicycle mr-1"></i>Bicikl &amp; Hlad</div>
+                            <div class="text-[11px] font-bold text-charcoal mt-0.5">${st.bikePark}</div>
+                        </div>
+                        <div class="cream-deep-surface rounded-xl p-2.5">
+                            <div class="text-[10px] font-extrabold uppercase ${accentText}"><i class="fa-solid fa-shirt mr-1"></i>Bonton</div>
+                            <div class="text-[11px] font-bold text-charcoal mt-0.5">${st.dressCode}</div>
+                        </div>
+                        <div class="cream-deep-surface rounded-xl p-2.5">
+                            <div class="text-[10px] font-extrabold uppercase ${accentText}"><i class="fa-solid fa-restroom mr-1"></i>WC &amp; Voda</div>
+                            <div class="text-[11px] font-bold text-charcoal mt-0.5">${st.facilities}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cream-surface rounded-2xl p-4 shadow-sm">
+                    <h3 class="font-serif text-lg font-bold ${accentText} mb-2"><i class="fa-solid fa-eye text-gold mr-1.5 text-sm"></i>Što obavezno pogledati</h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-charcoal leading-relaxed">${highlightsHtml}</ul>
+                </div>
+
+                <div class="bg-goldSoft border border-gold/60 rounded-2xl p-3.5 text-xs text-charcoal leading-relaxed">
+                    <strong class="${accentText}"><i class="fa-solid fa-lightbulb mr-1"></i>Terenski savjet:</strong> ${st.tip}
+                </div>
+            `;
+        } else if (activeDetailSubTab === 'history') {
+            subTabHtml = `
+                <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2.5">
+                    <h3 class="font-serif text-lg font-bold ${accentText}"><i class="fa-solid fa-scroll text-gold mr-1.5 text-sm"></i>Povijesna priča</h3>
+                    <p class="text-xs sm:text-sm text-charcoal leading-relaxed">${st.extendedHistory}</p>
+                </div>
+
+                <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2">
+                    <h3 class="font-serif text-lg font-bold ${accentText}"><i class="fa-solid fa-gopuram text-gold mr-1.5 text-sm"></i>Arhitektura i simbolika</h3>
+                    <p class="text-xs sm:text-sm text-charcoal leading-relaxed">${st.architecture}</p>
+                </div>
+
+                <div class="bg-goldSoft border border-gold/60 rounded-2xl p-3.5 text-xs text-charcoal leading-relaxed">
+                    <strong class="${accentText}"><i class="fa-solid fa-sparkles mr-1"></i>Jeste li znali?</strong> ${st.funFact}
+                </div>
+            `;
+        } else {
+            const noteVal = (stopNotes[st.id] || '').replace(/"/g, '&quot;');
+            subTabHtml = `
+                <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2">
+                    <h3 class="font-serif text-lg font-bold ${accentText}"><i class="fa-solid fa-camera-retro text-gold mr-1.5 text-sm"></i>Najbolji foto-kut i svjetlo</h3>
+                    <p class="text-xs sm:text-sm text-charcoal leading-relaxed">${st.photoSpot}</p>
+                </div>
+
+                <div class="cream-surface rounded-2xl p-4 shadow-sm space-y-2">
+                    <h3 class="font-serif text-lg font-bold ${accentText}"><i class="fa-solid fa-compass text-gold mr-1.5 text-sm"></i>Upute za bicikliste</h3>
+                    <p class="text-xs sm:text-sm text-charcoal leading-relaxed">${st.practicalInfo}</p>
+                </div>
+
+                <div class="cream-deep-surface border-l-4 border-l-terracotta rounded-2xl p-3.5 text-xs text-charcoal leading-relaxed">
+                    <strong class="text-terracotta"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Na što pripaziti:</strong> ${st.warning}
+                </div>
+
+                <div class="cream-surface rounded-2xl p-3.5 shadow-sm space-y-1.5">
+                    <label class="text-[11px] font-extrabold uppercase ${accentText} block">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i>Moja offline bilješka (npr. gdje je zaključan bicikl)
+                    </label>
+                    <input type="text" value="${noteVal}" oninput="saveStopNote('${st.id}', this.value)" placeholder="Upišite kratku napomenu..." class="w-full px-3 py-2 rounded-xl cream-deep-surface text-xs font-semibold text-charcoal focus:outline-none">
+                </div>
+            `;
+        }
+
+        const tabBtnClass = (tabKey) => activeDetailSubTab === tabKey
+            ? `flex-1 py-2 px-2 rounded-xl ${accentBg} text-creamCard font-extrabold text-[11px] shadow-sm transition`
+            : `flex-1 py-2 px-2 rounded-xl text-charcoal font-bold text-[11px] transition`;
+
+        document.getElementById('detail-content').innerHTML = `
+            <div class="relative">
+                ${getStopSVG(st.svgType)}
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/75 text-creamCard text-xs font-extrabold flex items-center space-x-1.5">
+                    <span class="w-5 h-5 rounded-full ${isOpt ? 'bg-sage text-creamCard' : 'bg-goldSoft text-charcoal'} flex items-center justify-center text-[10px] font-extrabold">${st.badge}</span>
+                    <span>${st.time}</span>
+                </span>
+                ${isOpt ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-sage text-creamCard text-[10px] font-extrabold uppercase tracking-wider shadow">Opcionalno • Kadulja</span>` : ''}
+            </div>
+
+            <div>
+                <h2 class="font-serif text-3xl font-bold ${accentText} leading-tight">${st.title}</h2>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    <span class="px-2.5 py-1 rounded-full cream-deep-surface text-charcoal text-[11px] font-extrabold"><i class="fa-solid fa-bicycle ${accentText} mr-1"></i>${st.distance}</span>
+                    <span class="px-2.5 py-1 rounded-full bg-sageSoft text-sageDark border border-sage/30 text-[11px] font-extrabold"><i class="fa-solid fa-ticket mr-1"></i>${st.ticket}</span>
+                    ${gpsDistChip}
+                </div>
+            </div>
+
+            <!-- AUDIO VODIČ TRAKA (Offline TTS) -->
+            <div class="cream-surface rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <button type="button" id="btn-audio-play" onclick="toggleAudioGuide('${st.id}')" class="px-3.5 py-2 rounded-xl ${accentBg} text-creamCard font-extrabold text-xs shadow-sm active:scale-95 transition flex items-center space-x-1.5 shrink-0">
+                        <i id="audio-icon" class="fa-solid fa-play text-[11px]"></i>
+                        <span id="audio-label">Audio-vodič</span>
+                    </button>
+                    <div id="audio-status-wrap" class="text-[11px] font-bold text-ink-muted truncate">
+                        Poslušaj cijelu priču offline
+                    </div>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0">
+                    <button type="button" id="btn-audio-rate" onclick="cycleAudioRate()" class="px-2 py-1.5 rounded-lg cream-deep-surface text-[11px] font-extrabold text-charcoal" title="Brzina čitanja">${audioRate.toFixed(2).replace('.00', '.0')}×</button>
+                    <button type="button" onclick="stopAudioGuide()" class="w-7 h-7 rounded-lg cream-deep-surface text-charcoal flex items-center justify-center text-xs" title="Zaustavi"><i class="fa-solid fa-stop"></i></button>
+                </div>
+            </div>
+
+            <!-- 3 BRZA POD-TABA -->
+            <div class="cream-deep-surface p-1 rounded-2xl flex items-center gap-1">
+                <button type="button" onclick="setDetailSubTab('summary')" class="${tabBtnClass('summary')}">
+                    <i class="fa-solid fa-bolt mr-1"></i>Ukratko
+                </button>
+                <button type="button" onclick="setDetailSubTab('history')" class="${tabBtnClass('history')}">
+                    <i class="fa-solid fa-landmark mr-1"></i>Priča &amp; Arh.
+                </button>
+                <button type="button" onclick="setDetailSubTab('practical')" class="${tabBtnClass('practical')}">
+                    <i class="fa-solid fa-camera mr-1"></i>Foto &amp; Teren
+                </button>
+            </div>
+
+            <!-- SADRŽAJ POD-TABA -->
+            <div class="space-y-3">
+                ${subTabHtml}
+            </div>
+
+            <!-- AKCIJSKI GUMBI: Offline Geo App, Google Maps, Prikaži na karti, Posjećeno -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <a href="${geoUri}" class="py-2.5 px-3 rounded-2xl cream-surface text-charcoal font-extrabold text-xs text-center shadow-sm active:scale-95 transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-compass text-sage"></i>
+                    <span>Offline GPS App</span>
+                </a>
+                <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-2xl cream-surface text-charcoal font-extrabold text-xs text-center shadow-sm active:scale-95 transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-location-dot text-terracotta"></i>
+                    <span>Google Maps</span>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="focusStopOnMap('${st.id}')" class="py-3 px-3 rounded-2xl cream-deep-surface text-charcoal font-extrabold text-xs shadow-sm active:scale-95 transition">
+                    <i class="fa-solid fa-map mr-1 text-terracotta"></i>Prikaži na mapi
+                </button>
+                <button type="button" onclick="toggleVisited('${st.id}')" class="py-3 px-3 rounded-2xl font-extrabold text-xs shadow-sm active:scale-95 transition ${isVisited ? 'bg-sage text-creamCard' : 'cream-surface text-charcoal'}">
+                    <i class="${isVisited ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle'} mr-1"></i>
+                    ${isVisited ? 'Posjećeno ✓' : 'Označi posjećeno'}
+                </button>
+            </div>
+
+            <!-- PRETHODNA / SLJEDEĆA STANICA -->
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-creamBorder">
+                ${prev ? `<button type="button" onclick="openStopDetail('${prev.id}', '${lastTabBeforeDetail}')" class="py-2.5 px-3 rounded-xl cream-surface text-charcoal text-xs font-extrabold text-left truncate">← ${prev.badge}. ${prev.shortTitle}</button>` : `<div></div>`}
+                ${next ? `<button type="button" onclick="openStopDetail('${next.id}', '${lastTabBeforeDetail}')" class="py-2.5 px-3 rounded-xl ${next.optional ? 'bg-sage' : 'bg-terracotta'} text-creamCard text-xs font-extrabold text-right truncate">Sljedeća (${next.badge}) →</button>` : `<button type="button" onclick="switchTab('vegan')" class="py-2.5 px-3 rounded-xl bg-sage text-creamCard text-xs font-extrabold text-right truncate">Vegan &amp; Večera →</button>`}
+            </div>
+        `;
+    }
+
+    function goBack() {
+        stopAudioGuide();
+        switchTab(lastTabBeforeDetail || 'stops', false);
+    }
+
+    // =========================================================================
+    // 5. UGRAĐENI OFFLINE AUDIO-VODIČ (Web Speech API - Hrvatski + Tajlandski)
+    // =========================================================================
+    let audioRate = 1.0;
+    let isAudioPlaying = false;
+    let isAudioPaused = false;
+
+    function selectBestVoice(langPrefixes) {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        for (const pref of langPrefixes) {
+            const found = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(pref));
+            if (found) return found;
+        }
+        return null;
+    }
+
+    function toggleAudioGuide(stopId) {
+        if (!('speechSynthesis' in window)) {
+            alert('Glasovni sustav (Text-to-Speech) nije podržan u ovom pregledniku.');
+            return;
+        }
+        const synth = window.speechSynthesis;
+
+        if (isAudioPlaying && !isAudioPaused) {
+            synth.pause();
+            isAudioPaused = true;
+            updateAudioUi('paused');
+            return;
+        }
+        if (isAudioPlaying && isAudioPaused) {
+            synth.resume();
+            isAudioPaused = false;
+            updateAudioUi('playing');
+            return;
+        }
+
+        const st = stopsData.find(s => s.id === stopId);
+        if (!st) return;
+
+        synth.cancel();
+        const narration = `${st.title}. ${st.summary} Povijesna priča: ${st.extendedHistory} Arhitektura: ${st.architecture} Savjet za obilazak: ${st.tip}`;
+        const utter = new SpeechSynthesisUtterance(narration);
+        const hrVoice = selectBestVoice(['hr', 'bs', 'sr', 'sl']);
+        if (hrVoice) utter.voice = hrVoice;
+        utter.lang = hrVoice ? hrVoice.lang : 'hr-HR';
+        utter.rate = audioRate;
+
+        utter.onstart = () => {
+            isAudioPlaying = true;
+            isAudioPaused = false;
+            updateAudioUi('playing');
+        };
+        utter.onend = () => {
+            isAudioPlaying = false;
+            isAudioPaused = false;
+            updateAudioUi('idle');
+        };
+        utter.onerror = () => {
+            isAudioPlaying = false;
+            isAudioPaused = false;
+            updateAudioUi('idle');
+        };
+
+        synth.speak(utter);
+    }
+
+    function stopAudioGuide() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        isAudioPlaying = false;
+        isAudioPaused = false;
+        updateAudioUi('idle');
+    }
+
+    function cycleAudioRate() {
+        audioRate = audioRate === 1.0 ? 1.2 : (audioRate === 1.2 ? 0.9 : 1.0);
+        const btn = document.getElementById('btn-audio-rate');
+        if (btn) btn.textContent = `${audioRate.toFixed(1)}×`;
+        if (isAudioPlaying) {
+            stopAudioGuide();
+            toggleAudioGuide(activeDetailId);
+        }
+    }
+
+    function updateAudioUi(state) {
+        const icon = document.getElementById('audio-icon');
+        const label = document.getElementById('audio-label');
+        const status = document.getElementById('audio-status-wrap');
+        if (!icon || !label || !status) return;
+
+        if (state === 'playing') {
+            icon.className = 'fa-solid fa-pause text-[11px]';
+            label.textContent = 'Pauziraj';
+            status.innerHTML = `<span class="text-terracotta inline-flex items-center"><span class="audio-bar"></span><span class="audio-bar"></span><span class="audio-bar mr-1.5"></span>Čitam vodič...</span>`;
+        } else if (state === 'paused') {
+            icon.className = 'fa-solid fa-play text-[11px]';
+            label.textContent = 'Nastavi';
+            status.textContent = 'Audio-vodič pauziran';
+        } else {
+            icon.className = 'fa-solid fa-play text-[11px]';
+            label.textContent = 'Audio-vodič';
+            status.textContent = 'Poslušaj cijelu priču offline';
+        }
+    }
+
+    function speakCurrentThaiPhrase() {
+        if (!currentModalPhrase || !('speechSynthesis' in window)) return;
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        const utter = new SpeechSynthesisUtterance(currentModalPhrase.thai);
+        const thVoice = selectBestVoice(['th']);
+        if (thVoice) utter.voice = thVoice;
+        utter.lang = 'th-TH';
+        utter.rate = 0.88;
+        synth.speak(utter);
+    }
+
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // =========================================================================
+    // 6. FILTRI TOČAKA, NAPREDAK RUTE I JUTARNJA CHECKLISTA
+    // =========================================================================
+    function toggleVisited(id) {
+        visited = visited.includes(id) ? visited.filter(x => x !== id) : [...visited, id];
+        safeSetStorage('ayutthaya_app_visited', visited);
+        updateProgress();
+        renderStopsFilterBar();
+        renderStopsList();
+        renderMarkers();
+        renderOfflineSvg();
+        if (document.getElementById('screen-detail').classList.contains('active')) {
+            renderActiveStopDetail();
+        }
+    }
+
+    function resetVisitedProgress() {
+        if (!visited.length) return;
+        if (confirm('Želite li poništiti sve oznake posjećenosti za novu vožnju?')) {
+            visited = [];
+            safeSetStorage('ayutthaya_app_visited', visited);
+            updateProgress();
+            renderStopsFilterBar();
+            renderStopsList();
+            renderMarkers();
+            renderOfflineSvg();
+        }
+    }
+
+    function updateProgress() {
+        const visitedMain = mainStops.filter(s => visited.includes(s.id)).length;
+        const visitedOpt = stopsData.filter(s => s.optional && visited.includes(s.id)).length;
+        const pct = Math.round((visitedMain / mainStops.length) * 100);
+
+        document.getElementById('header-progress-pct').textContent = `${pct}%`;
+        document.getElementById('home-progress-text').textContent = `${visitedMain} / ${mainStops.length} glavnih`;
+        document.getElementById('home-progress-bar').style.width = `${pct}%`;
+        document.getElementById('home-optional-status').textContent =
+            `Opcionalne gastro-točke (kadulja 5A/5B): ${visitedOpt} / 2 posjećeno`;
+        document.getElementById('stops-counter-badge').textContent =
+            visitedOpt > 0 ? `${visitedMain}/${mainStops.length} (+${visitedOpt} opc.)` : `${visitedMain} / ${mainStops.length}`;
+    }
+
+    function setStopsFilter(filterKey) {
+        activeStopsFilter = filterKey;
+        renderStopsFilterBar();
+        renderStopsList();
+    }
+
+    function getFilteredStops(filterKey) {
+        switch (filterKey) {
+            case 'remaining': return stopsData.filter(s => !visited.includes(s.id));
+            case 'main':      return stopsData.filter(s => !s.optional);
+            case 'optional':  return stopsData.filter(s => s.optional);
+            case 'combo':     return stopsData.filter(s => s.ticketType === 'combo');
+            case 'free':      return stopsData.filter(s => s.ticketType === 'free');
+            default:          return stopsData;
+        }
+    }
+
+    function renderStopsFilterBar() {
+        const bar = document.getElementById('stops-filter-bar');
+        if (!bar) return;
+        const filters = [
+            { key: 'all',       label: `Sve (${stopsData.length})`, isSage: false },
+            { key: 'remaining', label: `Preostalo (${getFilteredStops('remaining').length})`, isSage: false },
+            { key: 'main',      label: `Glavna ruta (${mainStops.length})`, isSage: false },
+            { key: 'optional',  label: `Opcionalno • Kadulja (2)`, isSage: true },
+            { key: 'combo',     label: `Kombo 220 (${getFilteredStops('combo').length})`, isSage: false },
+            { key: 'free',      label: `Besplatno (${getFilteredStops('free').length})`, isSage: false }
+        ];
+
+        bar.innerHTML = filters.map(f => {
+            const active = activeStopsFilter === f.key;
+            let cls = 'px-3 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap transition ';
+            if (active) {
+                cls += f.isSage ? 'bg-sage text-creamCard shadow-sm' : 'bg-terracotta text-creamCard shadow-sm';
+            } else {
+                cls += f.isSage ? 'bg-sageSoft text-sageDark border border-sage/40' : 'cream-surface text-charcoal';
+            }
+            return `<button type="button" onclick="setStopsFilter('${f.key}')" class="${cls}">${f.label}</button>`;
+        }).join('');
+    }
+
+    function renderStopsList() {
+        const c = document.getElementById('stops-list-container');
+        if (!c) return;
+        c.innerHTML = '';
+        const items = getFilteredStops(activeStopsFilter);
+
+        if (!items.length) {
+            c.innerHTML = `<div class="cream-surface rounded-2xl p-5 text-center text-xs font-bold text-ink-muted">Sve točke u ovom filtru su već posjećene! 🎉</div>`;
+            return;
+        }
+
+        items.forEach(st => {
+            const isVis = visited.includes(st.id);
+            const isOpt = st.optional;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => openStopDetail(st.id, 'stops');
+
+            let cardStyle = 'cream-surface';
+            if (isVis) cardStyle = 'bg-sageSoft border border-sage';
+            else if (isOpt) cardStyle = 'cream-surface border-2 border-dashed border-sage/60';
+
+            const badgeBg = isVis ? 'bg-sageDark' : (isOpt ? 'bg-sage' : 'bg-terracotta');
+
+            btn.className = `w-full text-left rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.98] transition ${cardStyle}`;
+            btn.innerHTML = `
+                <div class="flex items-center space-x-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl font-extrabold text-xs text-creamCard flex items-center justify-center shrink-0 shadow-sm ${badgeBg}">
+                        ${isVis ? '<i class="fa-solid fa-check"></i>' : st.badge}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="text-[10px] font-extrabold uppercase ${isOpt ? 'text-sage' : 'text-gold'} truncate">${st.time} • ${st.duration}</span>
+                            ${isOpt ? '<span class="px-1.5 py-0.2 rounded bg-sageSoft text-sageDark border border-sage/30 text-[9px] font-extrabold uppercase shrink-0">Opcionalno</span>' : ''}
+                        </div>
+                        <h4 class="text-sm font-extrabold text-charcoal truncate mt-0.5">${st.title}</h4>
+                        <span class="text-[10px] font-semibold text-ink-muted block truncate">${st.ticket} • ${st.distance}</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-ink-muted text-xs shrink-0"></i>
+            `;
+            c.appendChild(btn);
+        });
+    }
+
+    function renderBikeChecklist() {
+        const wrap = document.getElementById('bike-checklist-container');
+        if (!wrap) return;
+        wrap.innerHTML = bikeChecklistItems.map(item => {
+            const checked = !!checklistState[item.id];
+            return `
+                <label class="flex items-center space-x-2.5 p-2 rounded-xl cream-deep-surface cursor-pointer">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}', this.checked)" class="accent-sage w-4 h-4 rounded shrink-0">
+                    <span class="font-semibold ${checked ? 'line-through text-ink-muted' : 'text-charcoal'}">${item.text}</span>
+                </label>
+            `;
+        }).join('');
+    }
+
+    function toggleChecklistItem(id, checked) {
+        checklistState[id] = checked;
+        safeSetStorage('ayutthaya_bike_checklist', checklistState);
+        renderBikeChecklist();
+    }
+
+    // =========================================================================
+    // 7. KARTA (LEAFLET + OFFLINE SVG + CENTRIRANI PINCH-ZOOM + ŽIVI GPS)
+    // =========================================================================
+    let map = null, currentTileLayer = null, routeLayerGroup = null, gpsLayerGroup = null, routeBounds = null;
+    let currentMapMode = 'esri', showVeganPins = true;
+    let gpsWatchId = null, userGpsCoords = null, userGpsAccuracy = null;
+
+    const tileUrls = {
+        esri: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        sat:  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        osm:  'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    };
+
+    function gpsToSvg(lat, lng) {
+        const minLng = 100.5450, maxLng = 100.5800, minLat = 14.3400, maxLat = 14.3640;
+        return [
+            Math.round(135 + ((lng - minLng) / (maxLng - minLng)) * 730),
+            Math.round(510 - ((lat - minLat) / (maxLat - minLat)) * 410)
+        ];
+    }
+
+    function initMap() {
+        renderOfflineSvg();
+        initSvgPanZoom();
+        try {
+            if (typeof L === 'undefined') throw new Error('Leaflet nije učitan');
+            map = L.map('map', { scrollWheelZoom: true, zoomControl: true });
+            currentTileLayer = L.tileLayer(tileUrls.esri, { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+            routeLayerGroup = L.layerGroup().addTo(map);
+            gpsLayerGroup = L.layerGroup().addTo(map);
+            renderMarkers();
+            routeBounds = L.polyline(mainRouteCoords).getBounds();
+            map.fitBounds(routeBounds, { padding: [26, 26] });
+
+            if (!navigator.onLine && !cachedTileModes.includes('esri')) {
+                setMapMode('svg');
+            }
+        } catch (e) {
+            setMapMode('svg');
+        }
+    }
+
+    function renderMarkers() {
+        if (!routeLayerGroup) return;
+        routeLayerGroup.clearLayers();
+
+        // Opcionalna spojnica za 5A i 5B (Kadulja)
+        L.polyline(optionalSageCoords, {
+            color: '#1B6347', weight: 3, opacity: 0.85, dashArray: '4, 7', lineCap: 'round'
+        }).addTo(routeLayerGroup);
+
+        // Glavna kružna ruta po Opciji A (Terakota)
+        L.polyline(mainRouteCoords, {
+            color: '#8A2E1B', weight: 4.2, opacity: 0.92, dashArray: '9, 7', lineCap: 'round', lineJoin: 'round'
+        }).addTo(routeLayerGroup);
+
+        // Pinovi svih 13 točaka (glavne terakota, 5A/5B kadulja)
+        stopsData.forEach(st => {
+            const isVis = visited.includes(st.id);
+            const isOpt = st.optional;
+            const bg = isOpt ? '#1B6347' : '#8A2E1B';
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="route-pin-badge ${isOpt ? 'optional-pin' : ''} ${isVis ? 'visited' : ''}" style="width:29px;height:29px;background:${bg};font-size:${st.badge.length > 1 ? 10 : 12}px;">${st.badge}</div>`,
+                iconSize: [29, 29],
+                iconAnchor: [14.5, 14.5]
+            });
+            const m = L.marker(st.coords, { icon, zIndexOffset: isOpt ? 960 : 1000 }).addTo(routeLayerGroup);
+            m.on('click', (e) => {
+                L.DomEvent.stopPropagation(e);
+                updateMapSheet(false, st);
+            });
+        });
+
+        // Ostali veganski restorani (preskače 5A i 5B koji već imaju svoj kadulja bedž!)
+        if (showVeganPins) {
+            veganSpots.forEach(v => {
+                if (v.routeStopId) return;
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div class="route-pin-badge" style="width:24px;height:24px;background:#1B6347;font-size:10px;"><i class="fa-solid fa-leaf"></i></div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                const m = L.marker(v.coords, { icon, zIndexOffset: 900 }).addTo(routeLayerGroup);
+                m.on('click', (e) => {
+                    L.DomEvent.stopPropagation(e);
+                    updateMapSheet(true, v);
+                });
+            });
+        }
+    }
+
+    function renderOfflineSvg() {
+        const mainPts = mainRouteCoords.map(c => gpsToSvg(c[0], c[1]).join(',')).join(' ');
+        document.getElementById('svg-route-line').setAttribute('points', mainPts);
+
+        const optPts = optionalSageCoords.map(c => gpsToSvg(c[0], c[1]).join(',')).join(' ');
+        document.getElementById('svg-optional-line').setAttribute('points', optPts);
+
+        const layer = document.getElementById('svg-pins-layer');
+        layer.innerHTML = '';
+
+        if (showVeganPins) {
+            veganSpots.forEach(v => {
+                if (v.routeStopId) return;
+                const [x, y] = gpsToSvg(v.coords[0], v.coords[1]);
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'svg-pin-group');
+                g.setAttribute('transform', `translate(${x},${y})`);
+                g.innerHTML = `<circle r="11" fill="#1B6347" stroke="#FFF7D6" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#FFF" font-size="9">🌿</text>`;
+                g.addEventListener('click', (e) => { e.stopPropagation(); updateMapSheet(true, v); });
+                layer.appendChild(g);
+            });
+        }
+
+        stopsData.forEach(st => {
+            const isVis = visited.includes(st.id);
+            const isOpt = st.optional;
+            const [rawX, rawY] = gpsToSvg(st.coords[0], st.coords[1]);
+            const [dx, dy] = st.svgOffset || [0, 0];
+            const x = rawX + dx, y = rawY + dy;
+
+            const fill = isVis ? '#124632' : (isOpt ? '#1B6347' : '#8A2E1B');
+            const dash = (!isVis && isOpt) ? 'stroke-dasharray="3,2"' : '';
+
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('class', 'svg-pin-group');
+            g.setAttribute('transform', `translate(${x},${y})`);
+            g.innerHTML = `<circle r="14" fill="${fill}" stroke="#FFF7D6" stroke-width="2.5" ${dash}/><text y="4" text-anchor="middle" fill="#FFF7D6" font-size="${st.badge.length > 1 ? 9.5 : 11}" font-weight="800">${st.badge}</text>`;
+            g.addEventListener('click', (e) => { e.stopPropagation(); updateMapSheet(false, st); });
+            layer.appendChild(g);
+        });
+
+        renderUserGpsOnSvg();
+    }
+
+    function updateMapSheet(isVegan, item) {
+        const badge = document.getElementById('sheet-badge');
+        const meta = document.getElementById('sheet-meta');
+        const title = document.getElementById('sheet-title');
+        const btn = document.getElementById('sheet-action-btn');
+
+        let distSuffix = '';
+        if (userGpsCoords && item.coords) {
+            const d = haversineMeters(userGpsCoords[0], userGpsCoords[1], item.coords[0], item.coords[1]);
+            distSuffix = ` • GPS: ${formatDistance(d)}`;
+        }
+
+        if (isVegan) {
+            selectedSheetItem = { isVegan: true, id: item.id, coords: item.coords, title: item.name };
+            badge.textContent = '🌿';
+            badge.className = 'w-10 h-10 rounded-2xl bg-sage text-creamCard font-extrabold text-sm flex items-center justify-center shrink-0';
+            meta.textContent = `${item.tag}${distSuffix}`;
+            title.textContent = item.name;
+            btn.textContent = 'Prikaži restoran →';
+            btn.className = 'shrink-0 px-3.5 py-2.5 rounded-xl bg-sage text-creamCard font-extrabold text-xs shadow-sm';
+        } else {
+            selectedSheetItem = { isVegan: false, id: item.id, coords: item.coords, title: item.shortTitle };
+            const isVis = visited.includes(item.id);
+            const bgCls = isVis ? 'bg-sageDark' : (item.optional ? 'bg-sage' : 'bg-terracotta');
+            badge.textContent = item.badge;
+            badge.className = `w-10 h-10 rounded-2xl ${bgCls} text-creamCard font-extrabold text-sm flex items-center justify-center shrink-0`;
+            meta.textContent = `${item.time} • ${item.ticket}${distSuffix}`;
+            title.textContent = item.title;
+            btn.textContent = 'Otvori karticu →';
+            btn.className = `shrink-0 px-3.5 py-2.5 rounded-xl ${item.optional ? 'bg-sage' : 'bg-terracotta'} text-creamCard font-extrabold text-xs shadow-sm`;
+        }
+        updateGpsTelemetryText();
+    }
+
+    function handleSheetAction() {
+        if (selectedSheetItem.isVegan) {
+            jumpToVeganSpot(selectedSheetItem.id);
+        } else {
+            openStopDetail(selectedSheetItem.id, 'map');
+        }
+    }
+
+    function jumpToVeganSpot(veganId) {
+        switchTab('vegan');
+        setTimeout(() => {
+            const el = document.getElementById(veganId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.remove('spot-highlight-ring');
+                void el.offsetWidth;
+                el.classList.add('spot-highlight-ring');
+            }
+        }, 120);
+    }
+
+    function focusStopOnMap(stopId) {
+        const st = stopsData.find(s => s.id === stopId);
+        if (!st) return;
+        switchTab('map');
+        updateMapSheet(false, st);
+        setTimeout(() => {
+            if (currentMapMode !== 'svg' && map) {
+                map.setView(st.coords, 16, { animate: true });
+            }
+        }, 150);
+    }
+
+    function focusVeganOnMap(veganId) {
+        const v = veganSpots.find(x => x.id === veganId);
+        if (!v) return;
+        if (v.routeStopId) {
+            focusStopOnMap(v.routeStopId);
+            return;
+        }
+        switchTab('map');
+        if (!showVeganPins) toggleVeganPins();
+        updateMapSheet(true, v);
+        setTimeout(() => {
+            if (currentMapMode !== 'svg' && map) {
+                map.setView(v.coords, 16, { animate: true });
+            }
+        }, 150);
+    }
+
+    function setMapMode(mode) {
+        currentMapMode = mode;
+        const mapDiv = document.getElementById('map');
+        const svgDiv = document.getElementById('offline-svg-wrap');
+
+        ['esri', 'sat', 'osm', 'svg'].forEach(m => {
+            const b = document.getElementById(`btn-mode-${m}`);
+            if (!b) return;
+            if (m === mode) {
+                b.className = 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-terracotta text-creamCard whitespace-nowrap transition';
+            } else {
+                b.className = 'px-2 py-1 rounded-lg text-[11px] font-bold text-charcoal whitespace-nowrap transition';
+            }
+        });
+
+        if (mode === 'svg') {
+            mapDiv.classList.add('hidden');
+            svgDiv.classList.remove('hidden');
+        } else {
+            mapDiv.classList.remove('hidden');
+            svgDiv.classList.add('hidden');
+            if (map) {
+                if (currentTileLayer) map.removeLayer(currentTileLayer);
+                currentTileLayer = L.tileLayer(tileUrls[mode], { maxZoom: 19 }).addTo(map);
+                currentTileLayer.bringToBack();
+                setTimeout(() => map.invalidateSize(), 90);
+            }
+        }
+    }
+
+    function toggleVeganPins() {
+        showVeganPins = !showVeganPins;
+        const b = document.getElementById('btn-toggle-vegan');
+        b.className = showVeganPins
+            ? 'w-8 h-8 rounded-lg bg-sageSoft text-sage border border-sage/40 flex items-center justify-center text-xs transition'
+            : 'w-8 h-8 rounded-lg cream-deep-surface text-ink-muted flex items-center justify-center text-xs transition';
+        renderMarkers();
+        renderOfflineSvg();
+    }
+
+    // Poboljšani SVG Pan & Centrirani Zoom s Multi-Touch Pinch-to-Zoom podrškom
+    let svgScale = 1, svgTx = 0, svgTy = 0;
+    const activePointers = new Map();
+    let lastDragPos = null;
+    let lastPinchDist = null;
+
+    function applySvgTransform() {
+        const g = document.getElementById('svg-viewport-group');
+        if (g) g.setAttribute('transform', `translate(${svgTx.toFixed(1)},${svgTy.toFixed(1)}) scale(${svgScale.toFixed(3)})`);
+    }
+
+    function zoomSvgAroundPoint(factor, cx = 500, cy = 310) {
+        const newScale = Math.min(Math.max(0.85, svgScale * factor), 3.6);
+        const actualFactor = newScale / svgScale;
+        svgTx = cx - (cx - svgTx) * actualFactor;
+        svgTy = cy - (cy - svgTy) * actualFactor;
+        svgScale = newScale;
+        applySvgTransform();
+    }
+
+    function zoomSvgMap(factor) {
+        zoomSvgAroundPoint(factor, 500, 310);
+    }
+
+    function resetSvgZoom() {
+        svgScale = 1; svgTx = 0; svgTy = 0;
+        applySvgTransform();
+    }
+
+    function initSvgPanZoom() {
+        const el = document.getElementById('ayutthaya-vector-svg');
+        if (!el) return;
+
+        el.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.svg-pin-group')) return;
+            el.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointers.size === 1) {
+                lastDragPos = { x: e.clientX, y: e.clientY };
+                lastPinchDist = null;
+            } else if (activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            }
+        });
+
+        el.addEventListener('pointermove', (e) => {
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            const rect = el.getBoundingClientRect();
+            const scaleX = 1000 / (rect.width || 1000);
+            const scaleY = 620 / (rect.height || 620);
+
+            if (activePointers.size === 1 && lastDragPos) {
+                const dx = (e.clientX - lastDragPos.x) * scaleX;
+                const dy = (e.clientY - lastDragPos.y) * scaleY;
+                svgTx += dx;
+                svgTy += dy;
+                lastDragPos = { x: e.clientX, y: e.clientY };
+                applySvgTransform();
+            } else if (activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                if (lastPinchDist && lastPinchDist > 10) {
+                    const midX = (((pts[0].x + pts[1].x) / 2) - rect.left) * scaleX;
+                    const midY = (((pts[0].y + pts[1].y) / 2) - rect.top) * scaleY;
+                    zoomSvgAroundPoint(dist / lastPinchDist, midX, midY);
+                }
+                lastPinchDist = dist;
+            }
+        });
+
+        const clearPtr = (e) => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size === 1) {
+                const remaining = Array.from(activePointers.values())[0];
+                lastDragPos = { x: remaining.x, y: remaining.y };
+            } else {
+                lastDragPos = null;
+                lastPinchDist = null;
+            }
+        };
+        el.addEventListener('pointerup', clearPtr);
+        el.addEventListener('pointercancel', clearPtr);
+    }
+
+    function resetCurrentMapView() {
+        if (currentMapMode === 'svg') resetSvgZoom();
+        else if (map && routeBounds) map.fitBounds(routeBounds, { padding: [26, 26] });
+    }
+
+    // =========================================================================
+    // 8. ŽIVA SATELITSKA GPS POZICIJA + HAVERSINE UDALJENOST I KOMPAS (100% OFFLINE)
+    // =========================================================================
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function cardinalDirection(lat1, lon1, lat2, lon2) {
+        const toRad = d => (d * Math.PI) / 180;
+        const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+        const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                  Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+        const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+        const dirs = ['S', 'SI', 'I', 'JI', 'J', 'JZ', 'Z', 'SZ'];
+        return dirs[Math.round(brng / 45) % 8];
+    }
+
+    function formatDistance(meters) {
+        return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+    }
+
+    function toggleLiveGps() {
+        if (!('geolocation' in navigator)) {
+            alert('GPS geolokacija nije dostupna na ovom uređaju.');
+            return;
+        }
+        const btn = document.getElementById('btn-toggle-gps');
+        const bar = document.getElementById('map-telemetry-bar');
+
+        if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+            userGpsCoords = null;
+            if (gpsLayerGroup) gpsLayerGroup.clearLayers();
+            renderUserGpsOnSvg();
+            btn.className = 'w-8 h-8 rounded-lg cream-deep-surface text-charcoal flex items-center justify-center text-xs transition';
+            bar.classList.add('hidden');
+            return;
+        }
+
+        btn.className = 'w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow transition';
+        bar.classList.remove('hidden');
+        document.getElementById('gps-status-text').innerHTML = '<i class="fa-solid fa-satellite-dish text-blue-700 mr-1"></i>Tražim GPS signal...';
+
+        gpsWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                userGpsCoords = [pos.coords.latitude, pos.coords.longitude];
+                userGpsAccuracy = Math.round(pos.coords.accuracy || 15);
+                renderUserGpsOnLeaflet();
+                renderUserGpsOnSvg();
+                updateGpsTelemetryText();
+            },
+            (err) => {
+                document.getElementById('gps-status-text').textContent = 'GPS nije dopušten ili je signal preslab.';
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+    }
+
+    function renderUserGpsOnLeaflet() {
+        if (!gpsLayerGroup || !userGpsCoords) return;
+        gpsLayerGroup.clearLayers();
+        L.circle(userGpsCoords, {
+            radius: Math.min(userGpsAccuracy || 20, 120),
+            color: '#2563EB', fillColor: '#3B82F6', fillOpacity: 0.14, weight: 1
+        }).addTo(gpsLayerGroup);
+
+        const icon = L.divIcon({
+            className: '',
+            html: `<div class="gps-user-dot" title="Vaša lokacija"></div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9]
+        });
+        L.marker(userGpsCoords, { icon, zIndexOffset: 2000 }).addTo(gpsLayerGroup);
+    }
+
+    function renderUserGpsOnSvg() {
+        const g = document.getElementById('svg-gps-layer');
+        if (!g) return;
+        g.innerHTML = '';
+        if (!userGpsCoords) return;
+
+        const [rawX, rawY] = gpsToSvg(userGpsCoords[0], userGpsCoords[1]);
+        const clampedX = Math.min(Math.max(rawX, 55), 945);
+        const clampedY = Math.min(Math.max(rawY, 35), 585);
+        g.innerHTML = `
+            <circle cx="${clampedX}" cy="${clampedY}" r="18" fill="#3B82F6" opacity="0.22"/>
+            <circle cx="${clampedX}" cy="${clampedY}" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+        `;
+    }
+
+    function updateGpsTelemetryText() {
+        if (!userGpsCoords) return;
+        const el = document.getElementById('gps-status-text');
+        if (!el) return;
+
+        let targetName = selectedSheetItem.title || 'Start';
+        let targetCoords = selectedSheetItem.coords;
+        if (!targetCoords) {
+            const nextStop = mainStops.find(s => !visited.includes(s.id)) || stopsData[0];
+            targetName = `${nextStop.badge}. ${nextStop.shortTitle}`;
+            targetCoords = nextStop.coords;
+        }
+
+        const d = haversineMeters(userGpsCoords[0], userGpsCoords[1], targetCoords[0], targetCoords[1]);
+        const dir = cardinalDirection(userGpsCoords[0], userGpsCoords[1], targetCoords[0], targetCoords[1]);
+        el.innerHTML = `<i class="fa-solid fa-location-arrow text-blue-700 mr-1"></i>Do <strong>${targetName}</strong>: ${formatDistance(d)} (${dir}) • ±${userGpsAccuracy}m`;
+    }
+
+    function centerOnUserGps() {
+        if (!userGpsCoords) return;
+        if (currentMapMode !== 'svg' && map) {
+            map.setView(userGpsCoords, 16, { animate: true });
+        } else {
+            const [x, y] = gpsToSvg(userGpsCoords[0], userGpsCoords[1]);
+            if (x < 50 || x > 950 || y < 30 || y > 590) {
+                alert('Vaša trenutna GPS pozicija je izvan prikaza otoka Ayutthaya (prikazana na rubu SVG karte).');
+            }
+            resetSvgZoom();
+        }
+    }
+
+    // =========================================================================
+    // 9. VEGAN TAB, MODAL S IZGOVOROM I KALKULATOR ULAZNICA
+    // =========================================================================
+    function renderVeganTab() {
+        const pg = document.getElementById('thai-phrases-grid');
+        pg.innerHTML = '';
+        thaiPhrases.forEach(p => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cream-surface rounded-2xl p-3.5 shadow-sm text-left active:scale-[0.97] transition relative';
+            b.onclick = () => openPhraseModal(p);
+            b.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase text-sageDark bg-sageSoft border border-sage/30 px-2 py-0.5 rounded-full truncate">${p.label}</span>
+                    <i class="fa-solid fa-volume-high text-gold text-xs ml-1 shrink-0"></i>
+                </div>
+                <div class="text-2xl font-bold text-terracotta my-1.5">${p.thai}</div>
+                <div class="text-xs font-extrabold text-charcoal">${p.phonetic}</div>
+            `;
+            pg.appendChild(b);
+        });
+
+        const vg = document.getElementById('vegan-spots-list');
+        vg.innerHTML = '';
+        veganSpots.forEach(v => {
+            const gmaps = `https://www.google.com/maps/search/?api=1&query=${v.coords[0]},${v.coords[1]}`;
+            const geoUri = `geo:${v.coords[0]},${v.coords[1]}?q=${v.coords[0]},${v.coords[1]}(${encodeURIComponent(v.name)})`;
+            const d = document.createElement('div');
+            d.id = v.id;
+            d.className = 'cream-surface rounded-2xl p-4 shadow-sm space-y-2.5 transition';
+            d.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-extrabold text-sageDark bg-sageSoft border border-sage/30 px-2 py-0.5 rounded-full">${v.tag}</span>
+                        <h4 class="text-sm font-extrabold text-charcoal mt-1.5">${v.name}</h4>
+                    </div>
+                    ${v.routeStopId ? `<button type="button" onclick="openStopDetail('${v.routeStopId}', 'vegan')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-sage text-creamCard text-[11px] font-extrabold">Kartica ${v.routeStopId === 'stop5a' ? '5A' : '5B'}</button>` : ''}
+                </div>
+                <p class="text-xs text-ink-muted leading-relaxed">${v.desc}</p>
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    <button type="button" onclick="focusVeganOnMap('${v.id}')" class="px-2.5 py-1.5 rounded-lg cream-deep-surface text-charcoal text-[11px] font-extrabold">
+                        <i class="fa-solid fa-map text-terracotta mr-1"></i>Na mapi
+                    </button>
+                    <a href="${geoUri}" class="px-2.5 py-1.5 rounded-lg cream-deep-surface text-charcoal text-[11px] font-extrabold">
+                        <i class="fa-solid fa-compass text-sage mr-1"></i>Offline GPS
+                    </a>
+                    <a href="${gmaps}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg cream-deep-surface text-charcoal text-[11px] font-extrabold">
+                        📍 Google Maps
+                    </a>
+                </div>
+            `;
+            vg.appendChild(d);
+        });
+    }
+
+    function openPhraseModal(p) {
+        currentModalPhrase = p;
+        document.getElementById('modal-thai').textContent = p.thai;
+        document.getElementById('modal-phonetic').textContent = p.phonetic;
+        document.getElementById('modal-meaning').textContent = p.desc;
+        document.getElementById('phrase-modal').classList.remove('hidden');
+        try {
+            history.pushState({ screen: 'modal' }, '');
+        } catch (e) {}
+    }
+
+    function closePhraseModal() {
+        stopAudioGuide();
+        document.getElementById('phrase-modal').classList.add('hidden');
+        currentModalPhrase = null;
+    }
+
+    const calcTemples = [
+        { id: 'ratch', name: '1. Wat Ratchaburana', checked: true },
+        { id: 'maha', name: '2. Wat Mahathat', checked: true },
+        { id: 'ram', name: '3. Wat Phra Ram', checked: true },
+        { id: 'sanphet', name: '4. Wat Phra Si Sanphet', checked: true }
+    ];
+    let calcMode = 'combo', calcPeople = 2;
+
+    function setCalcMode(mode) {
+        calcMode = mode;
+        const bc = document.getElementById('btn-calc-combo');
+        const bs = document.getElementById('btn-calc-single');
+        if (mode === 'combo') {
+            bc.className = 'p-2.5 rounded-xl border-2 border-terracotta bg-terracotta text-creamCard text-left transition';
+            bs.className = 'p-2.5 rounded-xl border-2 border-creamBorder cream-deep-surface text-charcoal text-left transition';
+        } else {
+            bs.className = 'p-2.5 rounded-xl border-2 border-terracotta bg-terracotta text-creamCard text-left transition';
+            bc.className = 'p-2.5 rounded-xl border-2 border-creamBorder cream-deep-surface text-charcoal text-left transition';
+        }
+        renderCalcTemples();
+        updateCalculator();
+    }
+
+    function renderCalcTemples() {
+        const list = document.getElementById('calc-temples-list');
+        if (calcMode === 'combo') {
+            list.innerHTML = `<div class="text-[11px] text-sageDark font-bold bg-sageSoft border border-sage/30 p-2.5 rounded-xl">✓ Pokriva sva 4 glavna jutarnja hrama (inače 200 THB) + Wat Chaiwatthanaram i Wat Maheyong ako produljite izlet.</div>`;
+            return;
+        }
+        list.innerHTML = calcTemples.map((t, i) => `
+            <label class="flex items-center justify-between p-2 rounded-xl cream-deep-surface">
+                <span class="flex items-center space-x-2 font-bold">
+                    <input type="checkbox" ${t.checked ? 'checked' : ''} onchange="calcTemples[${i}].checked=this.checked;updateCalculator();" class="accent-terracotta w-4 h-4">
+                    <span>${t.name}</span>
+                </span>
+                <span class="font-extrabold text-terracotta">50 THB</span>
+            </label>
+        `).join('');
+    }
+
+    function changePeople(delta) {
+        calcPeople = Math.min(10, Math.max(1, calcPeople + delta));
+        document.getElementById('calc-people').textContent = calcPeople;
+        updateCalculator();
+    }
+
+    function updateCalculator() {
+        const museum = document.getElementById('chk-museum').checked ? 150 : 0;
+        const temples = calcMode === 'combo' ? 220 : calcTemples.filter(t => t.checked).length * 50;
+        const perPerson = temples + museum;
+        const total = perPerson * calcPeople;
+        document.getElementById('calc-total-thb').textContent = `${total} THB`;
+        document.getElementById('calc-total-eur').textContent = `≈ ${(total / 36.7).toFixed(1).replace('.', ',')} € (${perPerson} THB/os.)`;
+    }
+
+    // =========================================================================
+    // 10. SERVICE WORKER, OFFLINE PREUZIMANJE 65 PLOČICA KARTE & ANDROID BACK
+    // =========================================================================
+    function updateOfflineUiStatus() {
+        const offlinePill = document.getElementById('offline-pill');
+        if (offlinePill) offlinePill.classList.toggle('hidden', navigator.onLine);
+
+        const badge = document.getElementById('offline-ready-badge');
+        if (badge) {
+            if (cachedTileModes.length > 0) {
+                badge.textContent = `✓ Offline karte (${cachedTileModes.join(' + ').toUpperCase()})`;
+                badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sageSoft text-sageDark border border-sage/40';
+            }
+        }
+    }
+
+    function downloadCurrentMapLayer() {
+        const mode = currentMapMode === 'svg' ? 'esri' : currentMapMode;
+        downloadIslandMapOffline(mode, null);
+    }
+
+    function downloadIslandMapOffline(mode = 'esri', btnEl = null) {
+        if (!navigator.onLine) {
+            alert('Trenutno ste offline. Preuzimanje pločica ulične karte pokrenite dok ste spojeni na Wi-Fi ili mobilnu mrežu (Offline SVG karta je već 100% dostupna!).');
+            return;
+        }
+        if (!('serviceWorker' in navigator)) {
+            alert('Service Worker nije podržan u ovom okruženju.');
+            return;
+        }
+
+        const wrap = document.getElementById('dl-progress-wrap');
+        const bar = document.getElementById('dl-progress-bar');
+        const lbl = document.getElementById('dl-progress-label');
+        if (wrap) wrap.classList.remove('hidden');
+        if (bar) bar.style.width = '4%';
+        if (lbl) lbl.textContent = `Povezivanje s offline spremnikom (${mode.toUpperCase()})...`;
+        const origText = btnEl ? btnEl.innerHTML : '';
+        if (btnEl) btnEl.textContent = 'Spremanje (0/65)...';
+
+        navigator.serviceWorker.ready.then((reg) => {
+            const targetSw = navigator.serviceWorker.controller || reg.active;
+            if (!targetSw) {
+                alert('Offline sustav je upravo instaliran — osvježite stranicu jednom i ponovite klik.');
+                return;
+            }
+
+            const onMsg = (e) => {
+                if (!e.data) return;
+                if (e.data.type === 'PRECACHE_PROGRESS') {
+                    const pct = Math.round((e.data.completed / e.data.total) * 100);
+                    if (bar) bar.style.width = `${pct}%`;
+                    if (lbl) lbl.textContent = `Spremljeno ${e.data.completed} / ${e.data.total} pločica otoka (${pct}%)...`;
+                    if (btnEl) btnEl.textContent = `${e.data.completed}/${e.data.total}...`;
+                }
+                if (e.data.type === 'PRECACHE_DONE') {
+                    if (!cachedTileModes.includes(mode)) {
+                        cachedTileModes.push(mode);
+                        safeSetStorage('ayutthaya_tiles_cached_modes', cachedTileModes);
+                    }
+                    if (bar) bar.style.width = '100%';
+                    if (lbl) lbl.textContent = `✓ Svih ${e.data.total} pločica (${mode.toUpperCase()}) spremljeno za offline vožnju!`;
+                    if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-check mr-1"></i>Spremljeno (${mode.toUpperCase()})`;
+                    updateOfflineUiStatus();
+                    navigator.serviceWorker.removeEventListener('message', onMsg);
+                }
+            };
+
+            navigator.serviceWorker.addEventListener('message', onMsg);
+            targetSw.postMessage({ type: 'PRECACHE_AYUTTHAYA_TILES', mode });
+        });
+    }
+
+    // Upravljanje hardverskom Android tipkom "Natrag" (History popstate)
+    window.addEventListener('popstate', (event) => {
+        const modal = document.getElementById('phrase-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+            closePhraseModal();
+            return;
+        }
+        suppressHistoryPush = true;
+        if (event.state && event.state.screen === 'detail' && event.state.stopId) {
+            openStopDetail(event.state.stopId, event.state.fromTab || 'stops', 'summary', false);
+        } else if (event.state && ['home', 'map', 'stops', 'vegan'].includes(event.state.screen)) {
+            switchTab(event.state.screen, false);
+        } else if (currentTab === 'detail') {
+            goBack();
+        } else if (currentTab !== 'home') {
+            switchTab('home', false);
+        }
+        suppressHistoryPush = false;
+    });
+
+    window.addEventListener('online', updateOfflineUiStatus);
+    window.addEventListener('offline', () => {
+        updateOfflineUiStatus();
+        if (currentMapMode !== 'svg' && !cachedTileModes.includes(currentMapMode)) {
+            setMapMode('svg');
+        }
+    });
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registracija:', err));
+        });
+    }
+
+    // =========================================================================
+    // 11. POKRETANJE APLIKACIJE
+    // =========================================================================
+    window.addEventListener('load', () => {
+        applySunlightMode();
+        renderBikeChecklist();
+        initMap();
+        renderStopsFilterBar();
+        renderStopsList();
+        renderVeganTab();
+        renderCalcTemples();
+        updateCalculator();
+        updateProgress();
+        updateOfflineUiStatus();
+
+        try {
+            history.replaceState({ screen: 'home' }, '');
+        } catch (e) {}
+
+        const params = new URLSearchParams(window.location.search);
+        const startTab = params.get('tab');
+        if (startTab && ['home', 'map', 'stops', 'vegan'].includes(startTab)) {
+            switchTab(startTab, false);
+        }
+    });
+</script>
+</body>
+</html>
