@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.mef_cmt.ayutthayabt.twa",
+      "sha256_cert_fingerprints": [
+        "41:72:7B:85:85:9B:10:97:68:F1:39:52:56:03:48:D3:60:6A:C0:C8:C7:AF:70:B8:37:B6:C8:D2:A7:BE:0E:9E"
+      ]
+    }
+  }
+]
